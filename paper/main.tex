@@ -355,13 +355,13 @@ designs~\cite{sako1995receipt,juels2005coercion}.
 \section{System Design}\label{sec:design}
 
 \subsection{Architecture}\label{sec:arch}
-The voter terminal runs the polling GUI, the encryption and proofs, and the
-challenge-and-spoil flow; in the protocol it holds only the election public
-key. At poll close the board is anchored by the officer and $k$-of-$n$ agent
-signatures and exported across a simulated one-way channel; the trustees
-decrypt the aggregate, and the independent verifier checks the board and, on
-rejection, names the property that failed. Table~\ref{tab:roles} lists who
-does what and who is trusted for what.
+The voter terminal runs the polling GUI, encrypts and proves each ballot, and
+handles challenges. In the protocol it holds only the election public key. At
+poll close, the officer and $k$ of $n$ agents sign the board, which is
+exported across a simulated one-way channel. The trustees decrypt the
+aggregate. The independent verifier checks the board and, on rejection, names
+the property that failed. Table~\ref{tab:roles} lists who does what and who is
+trusted for what.
 
 \begin{table}[t]
 \caption{Roles and trust assumptions.}\label{tab:roles}
@@ -403,63 +403,64 @@ source, built from the specification, shares no code with the prover \\
 \end{table}
 
 \subsection{Cryptographic Primitives}\label{sec:crypto}
-We work in RFC~3526 group~15, the 3072-bit MODP group, with $g = 2$. The group
-is pinned by the bit length and the SHA-256 digests of its parameters, and
-every component checks these on load, so a substituted group is rejected
-before any ballot is processed.
+We work in RFC~3526 group~15, the 3072-bit MODP group, with $g = 2$. Every
+component checks the group's bit length and the SHA-256 digests of its
+parameters on load. A substituted group is rejected before any ballot is
+processed.
 
-\emph{Group membership.} With safe prime $p = 2q+1$, the verifier accepts a
-parsed element $x$ only if $0 < x < p$ and $x^q \equiv 1 \pmod p$: the second
-condition confines $x$ to the order-$q$ subgroup and rejects $p-1$, and the
-upper bound rejects non-canonical encodings such as $x+p$. The identity is a
-member and is accepted, because an honest proof commitment can equal it. For the first component of each ciphertext, $\alpha_i = g^{r_i}$,
-the verifier also rejects $\alpha_i = 1$, which would mean $r_i = 0$ and expose
-the vote in $\beta_i$; the prover draws $r_i$ from $[1, q)$. The checks cover
-ciphertexts, proof commitments and the decryption transcript alike. A failure
-in a ballot record is a P2 (well-formedness) failure, one in a spoil record a
-P3 failure and one elsewhere on the board a P1 failure, and the verifier stops
-at the first failure.
+\emph{Group membership.} The modulus is a safe prime, $p = 2q+1$. The verifier
+accepts a parsed element $x$ only if $0 < x < p$ and $x^q \equiv 1 \pmod p$.
+The second condition confines $x$ to the subgroup of order $q$ and rejects
+$p-1$. The upper bound rejects non-canonical encodings such as $x+p$. The
+identity is a member and is accepted, because an honest proof commitment can
+equal it. For ciphertexts there is one more check. The first component,
+$\alpha_i = g^{r_i}$, must not be 1, since $\alpha_i = 1$ means $r_i = 0$ and
+exposes the vote in $\beta_i$. The prover draws $r_i$ from $[1, q)$. These
+checks cover ciphertexts, proof commitments and the decryption transcript. A
+failure in a ballot record is a P2 (well-formedness) failure. A failure in a
+spoil record is a P3 failure, and one elsewhere on the board is a P1 failure.
+The verifier stops at the first failure.
 
-\emph{Ballots and proofs.} A vote for candidate $j$ among $m$ candidates (NOTA
-is an ordinary candidate index) is a vector of $m$ independent
+\emph{Ballots and proofs.} A vote for candidate $j$ of $m$ is a vector of $m$
 exponential-ElGamal ciphertexts $(\alpha_i, \beta_i) = (g^{r_i},
-pk^{r_i}g^{v_i})$, encrypting 1 at position $j$ and 0 elsewhere. Exponential
-ElGamal is additively homomorphic, so the vectors multiply componentwise into
-an encryption of the per-candidate totals. Decryption recovers $g^{T_i}$, and
-$T_i$ is found by a short search bounded by the ballot count, which is why
-votes are a 0/1 vector rather than packed into one ciphertext. Each ciphertext
-carries a disjunctive Chaum--Pedersen proof in the form of Cramer, Damg{\aa}rd
-and Schoenmakers~\cite{cramer1994proofs} that it encrypts 0 or 1; the verifier
-checks $c_0 + c_1 \equiv c \pmod q$ explicitly, since soundness rests on the
-prover choosing only one sub-challenge. Each ballot also carries a
-Chaum--Pedersen proof that the vector sums to one, without which an all-ones
-ballot would pass every per-candidate proof.
+pk^{r_i}g^{v_i})$. It encrypts 1 at position $j$ and 0 elsewhere; NOTA is an
+ordinary candidate. Exponential ElGamal is additively homomorphic, so
+multiplying the vectors gives an encryption of each candidate's total.
+Decryption yields $g^{T_i}$, and a short search bounded by the ballot count
+recovers $T_i$. This is why a vote is a 0/1 vector and not one packed
+ciphertext. Each ciphertext carries a disjunctive Chaum--Pedersen proof, in
+the form of Cramer, Damg{\aa}rd and Schoenmakers~\cite{cramer1994proofs}, that
+it encrypts 0 or 1. Soundness rests on the prover choosing only one of the two
+sub-challenges, so the verifier checks $c_0 + c_1 \equiv c \pmod q$
+explicitly. Each ballot also carries a Chaum--Pedersen proof that the vector
+sums to one. Without it, an all-ones ballot would pass every per-candidate
+proof.
 
-\emph{Threshold decryption.} The election secret key is Shamir-shared~\cite{shamir1979share}
-into a $t$-of-$n$ structure among the trustees of the contesting parties and
-the election authority. Each of $t$ trustees publishes a partial decryption
-with a Chaum--Pedersen proof that the exponent matches its published
-commitment. The evaluated build uses trusted-dealer sharing. A distributed
-key-generation ceremony~\cite{pedersen1991threshold,gennaro2007dkg} replaces
-the dealer without changing partial decryption, the correctness proofs or
-anything the verifier checks, so no measurement depends on it; the ceremony is
-future work.
+\emph{Threshold decryption.} The election secret key is
+Shamir-shared~\cite{shamir1979share}, $t$ of $n$, among the trustees of the
+contesting parties and the election authority. Each of $t$ trustees publishes
+a partial decryption with a Chaum--Pedersen proof that it used the share
+matching its published commitment. The evaluated build uses a trusted dealer.
+A distributed key-generation
+ceremony~\cite{pedersen1991threshold,gennaro2007dkg} would replace the dealer
+without changing partial decryption, the proofs or anything the verifier
+checks. No measurement depends on it, and the ceremony is future work.
 
 \emph{Fiat--Shamir.} All non-interactive proofs use strong Fiat--Shamir: each
-challenge binds the full statement into the hash. Every challenge hashes a
-32-byte base hash $Q$ that commits the group, the public key, the candidate
-list and the trustee and signing-key sets, together with the booth identifier,
-the ballot serial and, for a per-candidate proof, the candidate index, so a
-proof cannot be replayed into another election, booth, ballot or position.
-This follows the warning of Bernhard, Pereira and
-Warinschi~\cite{bernhard2012fiatshamir} on weak Fiat--Shamir.
+challenge hashes the full statement. Every challenge includes a 32-byte base
+hash $Q$. $Q$ commits the group, the public key, the candidate list, and the
+trustee and signing-key sets. The challenge also includes the booth
+identifier, the ballot serial and, for a per-candidate proof, the candidate
+index. A proof therefore cannot be replayed into another election, booth,
+ballot or position. This follows the warning of Bernhard, Pereira and
+Warinschi~\cite{bernhard2012fiatshamir} about weak Fiat--Shamir.
 
-\emph{Multi-party bulletin-board anchoring.} At poll close the presiding
-officer signs the board digest and the party agents sign it independently.
-Acceptance requires the officer's signature and at least $k$ of $n$ agent
-signatures from distinct keys on the published list: a $k$-of-$n$
-multisignature over independent Ed25519 keys, so a retroactive edit requires
-cross-party collusion.
+\emph{Multi-party anchoring of the board.} At poll close, the presiding
+officer and the party agents each sign the board digest. The board is accepted
+only with the officer's signature and at least $k$ of $n$ agent signatures,
+from distinct keys on the published list. This is a $k$-of-$n$ multisignature
+over independent Ed25519 keys. A retroactive edit therefore needs collusion
+across parties.
 
 \subsection{Ballot Lifecycle}\label{sec:lifecycle}
 
@@ -498,27 +499,32 @@ knowing which branch follows.}
 
 Figure~\ref{fig:flow} shows the cast-and-challenge flow. The machine must
 decide whether to manipulate before it learns whether the ballot will be
-opened; the cast-as-intended argument depends on this.
+opened. The cast-as-intended argument depends on this.
 
 \subsection{Bulletin Board Contents}
-The exported board is a single canonical JSON object. It carries the election
-configuration (without the simulation seed), the base hash, the trustee setup
-with per-trustee commitments, the officer and agent public keys, the pre-poll
-randomness commitments and the test-schedule commitment, the ballots in serial
-order, the spoil records, the signed poll register, the schedule seed revealed
-at close, the aggregate, the decryption transcript, and the declared tally.
-Signatures over the board digest live in a separate file. Ballot records
-carry no timestamp, since timing is a fingerprinting signal
+The exported board is a single canonical JSON object. It holds:
+\begin{itemize}
+\item the election configuration (without the simulation seed), the base
+hash, the trustee setup with each trustee's commitment, and the officer and
+agent public keys;
+\item the pre-poll randomness commitments and the test-schedule commitment;
+\item the ballots in serial order, the spoil records and the signed poll
+register;
+\item the schedule seed, revealed at close, the aggregate, the decryption
+transcript and the declared tally.
+\end{itemize}
+The signatures over the board digest are in a separate file. Ballot records
+carry no timestamp, because timing is a fingerprinting signal
 (Section~\ref{sec:adversaries}).
 
 \subsection{Verifier Independence}
-The verifier shares no code with the prover: it is a separate module tree
+The verifier shares no code with the prover. It is a separate module tree
 with its own group arithmetic and parsing, written from the specification and
 the known-answer vectors. A verifier built on the prover's proof library would
-show only that the code agrees with itself, and a fault common to both would be
-the very adversary of Section~\ref{sec:threat}. The import rule is enforced on
-every test run, and the verifier files were hashed and frozen before any
-prover cryptography entered the repository.
+show only that the code agrees with itself. A fault common to both would be
+the very adversary of Section~\ref{sec:threat}. The import rule is checked on
+every test run. The verifier files were hashed and frozen before any prover
+cryptography entered the repository.
 
 % ===========================================================================
 \section{Evaluation Design}\label{sec:eval}
@@ -544,18 +550,18 @@ randomness, and the challenge-and-spoil flow. \\
 \end{table}
 
 \subsection{Configurations Under Test}\label{sec:configs}
-The same attack corpus runs against three configurations of the same
-codebase, which holds implementation quality fixed across the comparison
-(Table~\ref{tab:configs}).
+The same attack corpus runs against three configurations of one codebase
+(Table~\ref{tab:configs}). This holds implementation quality fixed across the
+comparison.
 
 \subsection{Attack Corpus}\label{sec:corpus}
-Each attack targets a named property, not an implementation internal; the
-attacks toggle independently, each has a defined expected observable
-(Table~\ref{tab:corpus}), and the corpus is parameterised by $k$, the number
-of manipulated ballots. Because each attack is specified against a property
-and the observable it forces, the corpus is designed to be portable to any
-system that claims the property. We have run the
-corpus against configurations of one implementation only;
+Each attack targets a named property, not an implementation detail
+(Table~\ref{tab:corpus}). The attacks can be switched on independently, and
+each has a defined expected observable. The corpus is parameterised by $k$,
+the number of manipulated ballots. Each attack is specified by the property it
+violates and the observable that violation forces. The corpus is therefore
+designed to be portable to any system that claims the property. We have run
+the corpus against configurations of one implementation only;
 Section~\ref{sec:bg-corpus} lists other systems as future work.
 
 \begin{table}[t]
@@ -583,67 +589,71 @@ Retroactive board edit & P1 board integrity & Digest or signature check fails
 \end{table}
 
 \subsection{Fingerprinting Adversaries}\label{sec:adversaries}
-Vote redirection is instantiated in four variants that try to tell a test
-ballot from a real one at cast time and behave honestly on a suspected test.
-$A_0$, \textbf{blind}, manipulates at random and is the control.
-$A_1$, \textbf{temporal}, conditions on position in the poll and elapsed time.
-$A_2$, \textbf{interaction pattern}, conditions on the interval between
-selection and confirmation and on the input device. $A_3$, \textbf{schedule
-leakage}, holds a partly correct copy of the schedule, swept from no leakage to
-full. A disciplined tester behaves like an ordinary voter; a naive tester does
-not, which gives $A_1$ and $A_2$ a signal. $A_{\mathrm{Oracle}}$ knows the
-schedule outright; it is not realisable in our design, since the seed is held
-off the machine, and it marks the floor on detection. The gap between $A_0$
-and the fingerprinting variants is the empirical content of the
-indistinguishability assumption.
+Vote redirection comes in four variants. Each tries to tell a test ballot from
+a real one at cast time, and behaves honestly when it suspects a test.
+\begin{itemize}
+\item $A_0$, \textbf{blind}, manipulates at random. It is the control.
+\item $A_1$, \textbf{temporal}, conditions on position in the poll and
+elapsed time.
+\item $A_2$, \textbf{interaction}, conditions on the time between selection
+and confirmation, and on the input device.
+\item $A_3$, \textbf{schedule leakage}, holds a partly correct copy of the
+schedule. Leakage is swept from none to full.
+\end{itemize}
+A disciplined tester behaves like an ordinary voter. A naive tester does not,
+which gives $A_1$ and $A_2$ a signal. $A_{\mathrm{Oracle}}$ knows the schedule
+outright. It cannot exist in our design, because the seed is held off the
+machine, but it marks the floor on detection. The gap between $A_0$ and the
+other variants is the measured cost of the indistinguishability assumption.
 
 \subsection{Metrics}\label{sec:metrics}
 We report detection probability as a proportion over repeated simulated
-elections with a Wilson 95\% interval, which keeps its stated coverage near 0
-or 1, where the normal-approximation interval can leave $[0,1]$ or shrink to
-zero width; the false-rejection rate and the oracle's detection rate sit at
-those edges. On a detected attack we report which property the verifier
-blamed~\cite{kusters2010accountability}. In clean mode the false-rejection
-rate must be exactly zero. For the hardware we report per-ballot times as
-distributions, since a long tail would be a finding, and peak memory.
+elections, with a Wilson 95\% interval. Unlike the normal approximation, the
+Wilson interval keeps its coverage near 0 and 1, where several of our
+proportions sit. For each detected attack we report which property the
+verifier blamed~\cite{kusters2010accountability}. On clean elections the
+false-rejection rate must be exactly zero. For the hardware we report
+per-ballot times as distributions, since a long tail would itself be a
+finding, and peak memory.
 
 % ===========================================================================
 \section{Implementation}\label{sec:impl}
 The system under test is a complete implementation, released as an artefact
-(Section~\ref{sec:artefact}); the claimed result remains the comparison.
+(Section~\ref{sec:artefact}). The claimed result is still the comparison, not
+the implementation.
 
 \subsection{From Specification to Code}
 The specification fixes the group parameters, the ballot encoding, the
-canonical serialisation and byte order, the hash domain separation, the exact
-statement bound into each Fiat--Shamir challenge, and the decryption
-transcript format. Known-answer vectors from a fixed seed are committed with
-it, including the raw preimage bytes for every challenge, so a disagreement
-between prover and verifier is localised to a byte offset. The specification
-was revised during the build as the verifier located defects in how boards
-were produced; each revision is recorded, and none changed a preimage, a field
-order or a byte encoding. The ballot-cryptography and verifier workstreams may
-not share code, and each runs against the other's test vectors.
+canonical serialisation and byte order, and the hash domain separation. It
+also fixes the exact statement in each Fiat--Shamir challenge and the format
+of the decryption transcript. Known-answer vectors from a fixed seed are
+committed with it, including the raw preimage bytes of every challenge. A
+disagreement between prover and verifier can thus be traced to a byte offset.
+The specification was revised during the build, as the verifier found defects
+in how boards were produced. Each revision is recorded, and none changed a
+preimage, a field order or a byte encoding. The ballot-cryptography and
+verifier workstreams may not share code. Each runs against the other's test
+vectors.
 
-The implementation is about 10,400 lines of Python across seven module
-trees, counted as physical lines and excluding tests, of which the
-independent verifier is 1,420; the adversarial harness
-and the five attack hooks are part of it, because a corpus that cannot be
-re-run against a modified system under test is not portable in the sense of
-Section~\ref{sec:corpus}. A suite of 290 test cases runs on every change,
-including the mechanical check that the verifier imports nothing from the
-prover.
+The implementation is about 10,400 lines of Python in seven module trees,
+counting physical lines and excluding tests. The independent verifier is
+1,420 of them. The adversarial harness and the five attack hooks are part of
+the implementation. A corpus that cannot be re-run against a modified system
+is not portable in the sense of Section~\ref{sec:corpus}. A suite of 290 test
+cases runs on every change. It includes the check that the verifier imports
+nothing from the prover.
 
 \subsection{Cast and Challenge Paths}
-The cast path encrypts and proves as in Section~\ref{sec:crypto}, with one
-property that makes the challenge binding: the encryption randomness is drawn
-and committed before the poll rather than freshly at cast time.
-Algorithm~\ref{alg:challenge} is the challenge path. The board-level checks ($ok_1$, $ok_2$) catch a machine that opens a
-different candidate than it encrypted. The tester's comparison ($ok_3$), held
-by the tester rather than written to the board, is the only check that catches
-a machine that opens honestly on a ballot it redirected. The disjunction's
-challenge split was re-derived independently from the construction of Cramer,
-Damg{\aa}rd and Schoenmakers~\cite{cramer1994proofs} and checked against the
-implementation before the proofs were trusted.
+The cast path encrypts and proves as in Section~\ref{sec:crypto}. One property
+makes the challenge binding: the encryption randomness is drawn and committed
+before the poll, not at cast time. Algorithm~\ref{alg:challenge} is the
+challenge path. The board-level checks ($ok_1$, $ok_2$) catch a machine that
+opens a different candidate than it encrypted. The tester's comparison
+($ok_3$) stays with the tester and is not written to the board. It is the only
+check that catches a machine that opens a redirected ballot honestly. We
+re-derived the disjunction's challenge split independently from the
+construction of Cramer, Damg{\aa}rd and Schoenmakers~\cite{cramer1994proofs},
+and checked the implementation against it before trusting the proofs.
 
 \begin{algorithm}[t]
 \caption{Challenge and spoil (tester-facing)}\label{alg:challenge}
@@ -665,40 +675,41 @@ board}
 \end{algorithm}
 
 \subsection{Software Stack}
-The prover and verifier are Python~3.11 with the \texttt{cryptography} library
-for Ed25519, and the polling GUI uses PyQt6. All sigma protocols are
-implemented from scratch on native Python integers, which keeps the arithmetic
-dependency-free and auditable. The \texttt{petlib} and \texttt{zksk} libraries were
-excluded: the former has Python~3.11 compatibility problems and the latter has
-been unmaintained since around 2019. Challenges and the board digest use
-SHA-256, signatures use Ed25519, and nothing requires a network at any point.
+The prover and verifier are written in Python~3.11, with the
+\texttt{cryptography} library for Ed25519. The polling GUI uses PyQt6. All
+sigma protocols are implemented from scratch on native Python integers, which
+keeps the arithmetic free of dependencies and easy to audit. We excluded the
+\texttt{petlib} and \texttt{zksk} libraries. The former has compatibility
+problems with Python~3.11, and the latter has been unmaintained since around
+2019. Challenges and the board digest use SHA-256, and signatures use
+Ed25519. Nothing needs a network at any point.
 
 \subsection{Hardware Track}\label{sec:hw}
-The voter terminal is a Raspberry Pi~5 (4\,GB) with the official Raspberry Pi
-Touch Display~2 (10-inch). In the protocol only the public key is present on
-the terminal. To drive whole elections, the evaluated build runs the dealer,
+The voter terminal is a Raspberry Pi~5 (4\,GB) with the official 10-inch
+Raspberry Pi Touch Display~2. In the protocol, only the public key is present
+on the terminal. To run whole elections, the evaluated build runs the dealer,
 the testing authority and the trustees in the same process as the terminal
-software, standing in for separate devices; the verifier runs as a separate
-program on the exported board, and the benchmarks time the cast path alone.
-The hardware is not a production voting machine but an existence proof of
-runtime feasibility on commodity ARM hardware in the price range of fielded
-units; the detection results reproduce on any machine. The air gap is assumed
-rather than enforced in the evaluated build.
+software. They stand in for separate devices. The verifier is a separate
+program that reads the exported board, and the benchmarks time the cast path
+alone. The Pi is not a production voting machine. It shows that the protocol
+runs fast enough on commodity ARM hardware in the price range of fielded
+units. The detection results do not depend on it and reproduce on any
+machine. The air gap is assumed, not enforced, in the evaluated build.
 
 \subsection{Engineering Decisions and Rejected Alternatives}\label{sec:decisions}
-An elliptic-curve backend would roughly double the cryptographic surface for
-what would be a benchmark row rather than a claim, so it is future work behind
-the existing group interface. A separate per-vote commitment for the
-confirmation code would need an extra plaintext-consistency proof; deriving
-the code from values already on the board avoids that, at the cost of being a
-confirmation aid rather than a strong tracker. The trusted dealer leaves
-partial decryption, the correctness proofs and the verification surface
-unchanged, so no measurement depends on it; a deployment would run a
-distributed ceremony~\cite{gennaro2007dkg}. The dealer learns the
-full election secret key during setup and could decrypt any individual ballot,
-so a trusted dealer is a single point of failure for ballot secrecy. It is not
-one for integrity: every decryption carries a correctness proof, so a
-dishonest dealer cannot alter the tally undetected.
+An elliptic-curve backend would roughly double the cryptographic code for what
+would be one more benchmark row, not a claim. It is future work behind the
+existing group interface. The confirmation code could have been a separate
+per-vote commitment, but that would need an extra proof binding it to the
+ciphertext. Deriving the code from values already on the board avoids this.
+The cost is that the code is a confirmation aid, not a strong tracker. The
+trusted dealer leaves partial decryption, the proofs and the verification
+unchanged, so no measurement depends on it. A deployment would run a
+distributed ceremony~\cite{gennaro2007dkg}. The dealer learns the full
+election secret key during setup and could decrypt any individual ballot, so a
+trusted dealer is a single point of failure for ballot secrecy. It is not one
+for integrity: every decryption carries a correctness proof, so a dishonest
+dealer cannot alter the tally undetected.
 
 % ===========================================================================
 \section{Results}\label{sec:results}
