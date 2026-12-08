@@ -96,51 +96,58 @@ DRE \and Parallel testing \and Insider firmware compromise \and Attack corpus
 \section{Introduction}
 
 The electronic voting machines deployed across India are air-gapped by design.
-A recording unit is paired with a voter-verifiable paper audit trail (VVPAT),
-and the combination protects ballot secrecy and gives some resistance to
-tampering. It does not give third-party cryptographic verification of the
-result. Three gaps follow. First, the statutory audit matches the VVPAT slips
-of five randomly selected polling stations per assembly segment against the
-machine count. It samples whole booths rather than individual ballots, and it
-is not a risk-limiting audit in the sense of Stark~\cite{stark2020shangrla}; in
-2024 the Supreme Court declined to order a full slip-by-slip match as
-impractical. Second, VVPAT verification depends on the voter acting at the
-moment of casting, so there is no artefact a third party can audit after the
-fact. Third, no mechanism lets an external party check the declared tally
-against the recorded votes without trusting the machine, the vendor or the
-election authority.
+Each recording unit is paired with a voter-verifiable paper audit trail
+(VVPAT). Together they protect ballot secrecy and give some resistance to
+tampering. They do not let a third party verify the result cryptographically,
+and three gaps follow.
 
-The adversary that motivates this work is insider firmware compromise: a
-machine that alters a vote before producing any output makes every downstream
+First, the statutory audit compares the VVPAT slips of five randomly selected
+polling stations per assembly segment with the machine count. It samples whole
+booths, not individual ballots, and it is not a risk-limiting audit in the
+sense of Stark~\cite{stark2020shangrla}. In 2024 the Supreme Court declined to
+order a full slip-by-slip match as impractical. Second, VVPAT verification
+depends on the voter acting at the moment of casting. Nothing is left that a
+third party can audit afterwards. Third, no outside party can check the
+declared tally against the recorded votes without trusting the machine, the
+vendor or the election authority.
+
+The adversary that motivates this work is insider firmware compromise. A
+machine that alters a vote before producing any output can make every later
 artefact consistent with the altered vote. Self-enforcing verifiable schemes
-resist this at the tallying stage, and voter-initiated audits aim to catch it
-during casting. The open question is empirical rather than cryptographic. The
-assumption behind cast-as-intended
-detection through parallel testing, that the machine cannot distinguish a test
-ballot from a real one, is contested. Stark and Xie~\cite{stark2022bmds} argue
-that testing cannot reliably catch a machine that conditions its behaviour on
-features of the interaction that testers do not reproduce, and Appel, DeMillo
-and Stark~\cite{appel2020bmd} that voters rarely catch an altered ballot
-themselves. A machine could also condition on the time of day or its position
-in the poll; we add these signals to the interaction features Stark and Xie
-name. No published work measures how far detection degrades when an adversary
-actively fingerprints test ballots, or quantifies the detection gap between
-the deployed statistical procedure and the cryptographic alternatives under
-one attack model.
+resist this at the tallying stage. Voter-initiated audits aim to catch it
+during casting.
 
-\paragraph{Contribution.} This paper measures that gap; none of its
-contributions is a new cryptographic protocol. (1)~A property-indexed attack
-corpus, each attack specified as the violation of a named end-to-end property
-with the observable it should produce, designed to be portable across systems
-under test (Section~\ref{sec:corpus}). (2)~A differential harness that reports
-per attack how often detection occurred and which property the verifier
-blamed, the accountability notion of K{\"u}sters, Truderung and
-Vogt~\cite{kusters2010accountability} (Section~\ref{sec:metrics}). (3)~A
-measured comparison of a modelled status quo, a cryptographic bulletin board
-alone, and the board with in-poll parallel testing, against four
-fingerprinting adversaries (Sections~\ref{sec:configs}
-and~\ref{sec:adversaries}). (4)~A benchmarked implementation on commodity ARM
-hardware, the system under test for all three (Section~\ref{sec:impl}).
+The open question is empirical, not cryptographic. Cast-as-intended detection
+through parallel testing assumes that the machine cannot tell a test ballot
+from a real one, and that assumption is contested. Stark and
+Xie~\cite{stark2022bmds} argue that testing cannot reliably catch a machine
+that conditions its behaviour on features of the interaction that testers do
+not reproduce. Appel, DeMillo and Stark~\cite{appel2020bmd} argue that voters
+rarely catch an altered ballot themselves. A machine could also condition on
+the time of day or its position in the poll. We add these two signals to the
+interaction features that Stark and Xie name. No published work measures how
+far detection falls when an adversary actively fingerprints test ballots. Nor
+has anyone measured the detection gap between the deployed audit and the
+cryptographic alternatives under one attack model.
+
+\paragraph{Contribution.} This paper measures that gap. None of its
+contributions is a new cryptographic protocol.
+\begin{enumerate}
+\item \textbf{An attack corpus indexed by property.} Each attack is the
+violation of a named end-to-end property, with the observable it should
+produce. The corpus is designed to be portable across systems under test
+(Section~\ref{sec:corpus}).
+\item \textbf{A differential harness.} For each attack it reports how often
+detection occurred and which property the verifier blamed. Blaming the right
+property is the accountability notion of K{\"u}sters, Truderung and
+Vogt~\cite{kusters2010accountability} (Section~\ref{sec:metrics}).
+\item \textbf{A measured comparison} of three configurations against four
+fingerprinting adversaries. The configurations are a modelled status quo, a
+cryptographic bulletin board alone, and the board with in-poll parallel
+testing (Sections~\ref{sec:configs} and~\ref{sec:adversaries}).
+\item \textbf{A benchmarked implementation} on commodity ARM hardware. It is
+the system under test for all three configurations (Section~\ref{sec:impl}).
+\end{enumerate}
 
 \paragraph{Scope.} Institutional analysis, policy commentary on election
 authorities, and the design of regulatory mechanisms are out of scope.
@@ -158,76 +165,79 @@ rates, and labelled as such throughout.
 \section{Background and Related Work}
 
 \subsection{End-to-End Verifiability}
-End-to-end verifiability~\cite{benaloh2015e2e,kiayias2015e2e} establishes
-that votes are cast as intended, recorded as cast, and counted as recorded; if
-any link fails the outcome is unsound, so an evaluation that locates the
-failure is more useful than a single verdict. The homomorphic tally of Cramer,
-Gennaro and Schoenmakers~\cite{cramer1997election} supplies the
+End-to-end verifiability~\cite{benaloh2015e2e,kiayias2015e2e} establishes three
+links: votes are cast as intended, recorded as cast, and counted as recorded.
+If any link fails, the outcome is unsound. An evaluation that says which link
+failed is therefore more useful than a single verdict. The homomorphic tally of
+Cramer, Gennaro and Schoenmakers~\cite{cramer1997election} supplies the
 counted-as-recorded link. Helios~\cite{adida2008helios} and
-ElectionGuard~\cite{benaloh2024electionguard} are deployed implementations;
-Helios has been analysed under weaker trust~\cite{cortier2014helios}, automated
-methods have proved properties of and found attacks on Helios and
-Belenios~\cite{baloglu2021verifiability}, and Ordinos adds tally
-hiding~\cite{kusters2020ordinos}. Scantegrity~II~\cite{chaum2009scantegrity},
-Pr{\^e}t {\`a} Voter~\cite{ryan2009pretavoter} and
-STAR-Vote~\cite{bell2013starvote} are paper-based points in the same space.
+ElectionGuard~\cite{benaloh2024electionguard} are deployed implementations.
+Helios has been analysed under weaker trust~\cite{cortier2014helios}. Automated
+methods have proved properties of Helios and Belenios and found attacks on
+them~\cite{baloglu2021verifiability}. Ordinos adds a tally that hides
+everything but the result~\cite{kusters2020ordinos}.
+Scantegrity~II~\cite{chaum2009scantegrity}, Pr{\^e}t {\`a}
+Voter~\cite{ryan2009pretavoter} and STAR-Vote~\cite{bell2013starvote} are
+paper-based designs in the same space.
 
 \subsection{Self-Enforcing DRE}
-DRE-i~\cite{hao2014dre} and DRE-ip~\cite{shahandashti2016dreip} established
-self-enforcing verifiability for supervised polling-station DREs, preserving
-tallying integrity under full machine compromise; DRE-ip removes tallying
-authorities through random-factor cancellation, and the Durga Puja
-trial~\cite{druliac2024durgapuja} is a field study of it.
+DRE-i~\cite{hao2014dre} and DRE-ip~\cite{shahandashti2016dreip} brought
+self-enforcing verifiability to supervised polling-station machines. They keep
+the tally correct even if the machine is fully compromised. DRE-ip needs no
+tallying authorities, because the random factors cancel in the tally. The
+Durga Puja trial~\cite{druliac2024durgapuja} is a field study of it.
 OpenVoting~\cite{agrawal2023openvoting} adds booth-level failure localisation
-to a dual electronic and paper scheme. Our design sits beside this line. We
-keep an explicit homomorphic tally with threshold decryption among per-party
-trustees, trading DRE-ip's minimal trust for roles that map onto electoral
-practice; this is a trade-off, not an improvement.
+to a combined electronic and paper scheme. Our design sits beside this line.
+We keep an explicit homomorphic tally, decrypted by trustees of the contesting
+parties. This gives up DRE-ip's minimal trust in exchange for roles that match
+electoral practice. It is a trade-off, not an improvement.
 
 \subsection{Voter-Initiated Auditing and Its Assumption}\label{sec:bg-audit}
 Benaloh's ballot-casting assurance~\cite{benaloh2007ballot} and VoteBox's
 immediate ballot challenge~\cite{sandler2008votebox} supply the
-cast-as-intended link by letting a challenger compel the machine to open a
-ballot it has already committed to. We reuse it as scheduled in-poll
-parallel testing by designated agents, which is secure only if the machine
-cannot tell a test ballot from a real one. Stark and Xie~\cite{stark2022bmds} argue that this
-assumption cannot be relied on for devices that condition on how the voter
-interacts with them (see also~\cite{appel2020bmd}). We treat the objection as
-a quantity to measure rather than a position to rebut.
+cast-as-intended link. A challenger forces the machine to open a ballot it has
+already committed to. We reuse this mechanism as scheduled in-poll parallel
+testing by designated agents. It is secure only if the machine cannot tell a
+test ballot from a real one. Stark and Xie~\cite{stark2022bmds} argue that
+this cannot be relied on for devices that condition on how the voter interacts
+with them (see also~\cite{appel2020bmd}). We treat the objection as a quantity
+to measure, not a position to rebut.
 
 \subsection{Verifiability Notions and Corpus-Based Evaluation}\label{sec:bg-corpus}
 The closest work in method is the systematisation of verifiability notions by
-Cortier et al.~\cite{cortier2016sok}; the accountability refinement of
-K{\"u}sters et al.~\cite{kusters2010accountability} gives our attribution
-metric. The nearest precedent for a shared injected-fault corpus is
-LAVA~\cite{dolangavitt2016lava}, where the corpus and the comparison, not any
-one tool, are the object; we follow that model. Extending the harness to accept Helios and ElectionGuard
-as systems under test is future work.
+Cortier et al.~\cite{cortier2016sok}. The accountability notion of K{\"u}sters
+et al.~\cite{kusters2010accountability} gives our attribution metric. The
+nearest precedent for a shared corpus of injected faults is
+LAVA~\cite{dolangavitt2016lava}. There, the object of study is the corpus and
+the comparison it enables, not any one tool. We follow that model. Extending
+the harness to accept Helios and ElectionGuard as systems under test is future
+work.
 
 % ===========================================================================
 \section{Threat Model}\label{sec:threat}
 
 \subsection{The Insider-Firmware Adversary}
-The adversary supplies the firmware of the voter terminal and controls all of
-its internal state, logs and display. It does not hold the trustees' key
-shares, the test-schedule seed, or the signing keys of the presiding officer
-and the party agents, and it does not control the verifier. It generates the
-pre-poll randomness commitments itself; the schedule seed, which determines
-which ballots will be challenged, is generated off the machine by the testing
-authority. Substitution happens before encryption, so every artefact the
-machine emits is a well-formed encoding of the altered vote and its own
-records stay consistent. Detection must therefore come from artefacts outside
-the adversary boundary: the signed pre-poll commitments, the schedule, the
-anchored board, and the independent verifier.
+The adversary supplies the firmware of the voter terminal. It controls all of
+the terminal's internal state, logs and display. It does not hold the
+trustees' key shares, the test-schedule seed, or the signing keys of the
+presiding officer and the party agents. It does not control the verifier.
+
+The machine generates the pre-poll randomness commitments itself. The schedule
+seed, which decides which ballots will be challenged, is generated off the
+machine by the testing authority. The machine alters the vote before
+encrypting it. Every artefact it emits is therefore a well-formed encoding of
+the altered vote, and its own records stay consistent. Detection must come from
+artefacts outside its control: the signed pre-poll commitments, the schedule,
+the anchored board, and the independent verifier.
 
 \subsection{Game-Based Formalisation}\label{sec:game}
-Figure~\ref{fig:game} states the game. The verifier is given the bulletin
+Figure~\ref{fig:game} states the game. The verifier receives the bulletin
 board, the declared tally, and the tester's record of the candidate selected
-on each challenged ballot. The record is essential: a machine that redirects a
-vote and then opens the challenged ballot honestly produces a board that is
-internally consistent, so the board alone cannot catch it
+on each challenged ballot. The record is essential. Suppose a machine
+redirects a vote and then opens the challenged ballot honestly. The board it
+produces is internally consistent, so the board alone cannot catch it
 (Sections~\ref{sec:claims} and~\ref{sec:lifecycle}). The adversary manipulates
-$k$ ballots and wins if the verifier accepts a tally that is not the true sum.
+$k$ ballots. It wins if the verifier accepts a tally that is not the true sum.
 
 \begin{figure}[t]
 \centering
@@ -254,89 +264,91 @@ being available to the verifier.}
 \label{fig:game}
 \end{figure}
 
-\paragraph{The bound.} The firmware runs a decision rule $M$ on each ballot:
-$M=1$ means it treats the ballot as a test and behaves honestly, and $M=0$
-means it manipulates. Let $\tau = \Pr[M(\mathrm{test})=0]$ and $\rho =
-\Pr[M(\mathrm{real})=0]$, so the distinguishing advantage is $\varepsilon =
-\rho - \tau$. A ballot is a test with probability~$p$. Given that the firmware
-manipulated a ballot, the probability that the ballot was a test, and is
-therefore caught by the tester's comparison, is
+\paragraph{The bound.} On each ballot the firmware runs a decision rule $M$.
+$M=1$ means it treats the ballot as a test and behaves honestly. $M=0$ means
+it manipulates. Let $\tau = \Pr[M(\mathrm{test})=0]$ and $\rho =
+\Pr[M(\mathrm{real})=0]$. The distinguishing advantage is then $\varepsilon =
+\rho - \tau$. A ballot is a test with probability~$p$. Suppose the firmware
+manipulated a ballot. The probability that this ballot was a test, and so is
+caught by the tester's comparison, is
 \[
 q = \Pr[\mathrm{test} \mid M=0]
   = \frac{p\,\tau}{p\,\tau + (1-p)\,\rho}
-  = \frac{p\,\tau}{p\,\tau + (1-p)(\tau+\varepsilon)},
+  = \frac{p\,\tau}{p\,\tau + (1-p)(\tau+\varepsilon)}.
 \]
-defined whenever the firmware manipulates at all ($p\tau + (1-p)\rho > 0$). If
-ballots are tests independently at rate $p$ and the firmware's decisions are
-independent across ballots, an adversary that manipulates $k$ ballots evades
-detection with probability $(1-q)^k$, so
-$\Adv_{\mathcal{A}}(\lambda) \le (1-q)^k + \negl(\lambda)$, where
-$\negl(\lambda)$ covers forging a proof that the verifier accepts.
+This is defined whenever the firmware manipulates at all, that is, when
+$p\tau + (1-p)\rho > 0$. Assume that ballots are tests independently at rate
+$p$, and that the firmware's decisions are independent across ballots. Then an
+adversary that manipulates $k$ ballots evades detection with probability
+$(1-q)^k$, so $\Adv_{\mathcal{A}}(\lambda) \le (1-q)^k + \negl(\lambda)$. The
+term $\negl(\lambda)$ covers forging a proof that the verifier accepts.
 
-Three cases fix the meaning. A blind adversary has $\varepsilon = 0$, so
-$q = p$ and the bound is the familiar $(1-p)^k$. An adversary that never
-manipulates a test ($\tau = 0$, $\rho > 0$) has $q = 0$ and is never caught;
-this is $A_{\mathrm{Oracle}}$. In every case $q \in [0,1]$, so the bound never
-exceeds~1. The bound is built from the error rates $\tau$ and $\rho$ rather
-than from $\varepsilon$ alone, because $\varepsilon$ does not determine
-detection: for a fixed $\varepsilon$, $q$ still varies with $\tau$. At $p =
-1/20$ and $\varepsilon = 0.1$, an adversary with $\tau = 0$ is never caught,
-while one with $\tau = 0.9$ is caught with $q \approx 0.045$ per manipulated
-ballot.
+Three cases show what the bound means. A blind adversary has $\varepsilon =
+0$, so $q = p$ and the bound is the familiar $(1-p)^k$. An adversary that
+never manipulates a test has $\tau = 0$ and $\rho > 0$. Then $q = 0$, and it
+is never caught; this is $A_{\mathrm{Oracle}}$. In every case $q$ lies in
+$[0,1]$, so the bound never exceeds~1.
+
+The bound uses the error rates $\tau$ and $\rho$, not $\varepsilon$ alone,
+because $\varepsilon$ does not determine detection. For a fixed $\varepsilon$,
+$q$ still varies with $\tau$. Take $p = 1/20$ and $\varepsilon = 0.1$. An
+adversary with $\tau = 0$ is never caught. One with $\tau = 0.9$ is caught
+with probability $q \approx 0.045$ per manipulated ballot.
 
 Two assumptions sit behind the formula. First, the schedule draws each serial
-independently at rate~$p$, so the number of tests in a booth varies around its
-mean (16 in 800 ballots at $p = 1/50$) and, for a blind adversary, $(1-p)^k$ is
-exact rather than an approximation. Second, the firmware's decisions must be
-independent across ballots. The temporal adversary $A_1$ conditions on time
-and poll position, so its decisions are correlated and the formula does not
-cover it; Section~\ref{sec:results} therefore measures $A_1$ to $A_3$ instead
-of bounding them.
+independently at rate~$p$. The number of tests in a booth therefore varies
+around its mean, which is 16 in 800 ballots at $p = 1/50$. For a blind
+adversary, $(1-p)^k$ is then exact, not an approximation. Second, the
+firmware's decisions must be independent across ballots. The temporal
+adversary $A_1$ conditions on time and poll position, so its decisions are
+correlated and the formula does not cover it. Section~\ref{sec:results}
+therefore measures $A_1$ to $A_3$ instead of bounding them.
 
 \subsection{Security Properties Claimed}\label{sec:claims}
 
 \paragraph{Cast-as-intended, via in-poll parallel testing.} Designated agents
-cast test ballots at scheduled positions. Immediately after the machine
-produces the ciphertext, the tester challenges it, forcing it to reveal the
-randomness used. The opening is checked against the pre-committed, signed
-randomness for that serial, against the re-encryption, and against the
-candidate the tester selected; the ballot is then spoiled, its opening posted
-and the ballot excluded from the tally. The board-level checks catch a machine
-that opens a different candidate than it encrypted. A machine that opens
-honestly on a redirected ballot is caught only by the tester's own comparison,
-which is not written to the board because the machine writes the board.
-Detection of redirection therefore holds given an honest, scheduled tester.
-Test positions
-are drawn independently over every serial up to the booth's electorate,
-including the last, so a late ballot is as likely to be a test as an early
-one, and there is no point in the poll after which testing stops.
+cast test ballots at scheduled positions. As soon as the machine produces the
+ciphertext, the tester challenges it, and the machine must reveal the
+randomness it used. The opening is checked three ways: against the
+pre-committed, signed randomness for that serial, against a re-encryption,
+and against the candidate the tester selected. The ballot is then spoiled. Its
+opening is posted on the board and it is left out of the tally.
 
-Binding the challenge to pre-committed randomness turns it from a behavioural
-test into a check on committed output. This narrows but does not remove the
-concern raised by Stark and Xie~\cite{stark2022bmds}: a machine that can tell
-a test ballot apart still behaves honestly on it, which
-Section~\ref{sec:adversaries} studies.
+The board-level checks catch a machine that opens a different candidate than
+it encrypted. A machine that opens a redirected ballot honestly is caught only
+by the tester's own comparison. That comparison is not written to the board,
+because the machine writes the board. Detection of redirection therefore
+holds given an honest tester who follows the schedule. Test positions are
+drawn independently over every serial up to the booth's electorate, including
+the last. A late ballot is as likely to be a test as an early one, so there is
+no point in the poll after which testing stops.
 
-\paragraph{Recorded-as-cast.} The post-cast screen shows the chosen party and
-an optional confirmation code, a 64-bit hash of the ballot serial and the
-ballot's published sum-proof challenge, so a voter can later confirm against
-the board that the ballot under that serial is theirs. Being derived from
-public data of a zero-knowledge proof, the code reveals nothing about the
-vote. It is a confirmation aid, not a strong tracker; recorded-as-cast for the
-electorate rests on the test ballots, the ciphertext count checked against the
-signed poll register, and the signed board anchor.
+Because the challenge is bound to pre-committed randomness, it checks the
+machine's committed output rather than its behaviour. This narrows the concern
+raised by Stark and Xie~\cite{stark2022bmds} but does not remove it. A machine
+that can tell a test ballot apart simply behaves honestly on it.
+Section~\ref{sec:adversaries} studies this.
 
-\paragraph{Counted-as-recorded.} Anyone holding the board and the verifier can
-confirm that the declared tally is the correct count of the recorded
-ciphertexts, without trusting the machine, the vendor or the election
-authority.
+\paragraph{Recorded-as-cast.} After casting, the screen shows the chosen party
+and an optional confirmation code. The code is a 64-bit hash of the ballot
+serial and the ballot's published sum-proof challenge. A voter can later look
+up that serial on the board and confirm that the ballot is theirs. The code is
+derived from public data of a zero-knowledge proof, so it reveals nothing
+about the vote. It is a confirmation aid, not a strong tracker.
+Recorded-as-cast for the electorate rests instead on three artefacts: the test
+ballots, the ciphertext count checked against the signed poll register, and
+the signed board anchor.
+
+\paragraph{Counted-as-recorded.} Anyone with the board and the verifier can
+confirm that the declared tally correctly counts the recorded ciphertexts.
+They need not trust the machine, the vendor or the election authority.
 
 \subsection{Out of Scope}
-Coercion-resistance and receipt-freeness are out of scope, for reasons:
-voting is supervised and booth-based; the only per-voter artefact, the
-confirmation code, gives a coercer nothing beyond the public board; and the
-board discloses nothing beyond the booth-wise results already published. A
-coercion-resistant extension would build on mixnet
+Coercion-resistance and receipt-freeness are out of scope, for three reasons.
+Voting is supervised and takes place in a booth. The only per-voter artefact,
+the confirmation code, gives a coercer nothing beyond the public board. And
+the board discloses nothing beyond the booth-wise results that are already
+published. A coercion-resistant extension would build on mixnet
 designs~\cite{sako1995receipt,juels2005coercion}.
 
 % ===========================================================================
@@ -691,11 +703,11 @@ dishonest dealer cannot alter the tally undetected.
 % ===========================================================================
 \section{Results}\label{sec:results}
 Detection rates in Sections~\ref{sec:configres} to~\ref{sec:rate} are
-proportions over 2,000 simulated elections of 200 ballots. The
-assembly-segment figures of Section~\ref{sec:segment} are computed
-analytically, not simulated: $C_0$ from the exact sampling model, $C_2$ as
-$1-(1-p)^k$, exact for a blind adversary because each serial is drawn
-independently. Section~\ref{sec:attribution} uses real cryptography.
+proportions over 2,000 simulated elections of 200 ballots each. The
+assembly-segment figures in Section~\ref{sec:segment} are computed
+analytically, not simulated. $C_0$ comes from the exact sampling model. $C_2$
+is $1-(1-p)^k$, which is exact for a blind adversary because each serial is
+drawn independently. Section~\ref{sec:attribution} uses real cryptography.
 
 \begin{table}[t]
 \caption{Detection probability by configuration, blind adversary $A_0$, rate
@@ -717,13 +729,13 @@ $k$ & $C_0$ (SRS) & $C_1$ (board only) & $C_2$ (board + testing) & $1-(1-p)^k$ \
 \end{table}
 
 \subsection{Detection Across Configurations}\label{sec:configres}
-Table~\ref{tab:detect} gives detection of a blind redirection at a test and
-sampling rate of $1/20$. First, $C_1$ never detects a redirection: a machine
-that redirects before encryption produces an internally consistent board.
-Second, $C_2$ reproduces the
-analytical bound $1-(1-p)^k$ within its intervals. Third, at this equal rate
-$C_2$ and the simple-random-sample form of $C_0$ detect the blind adversary
-equally, so rate alone does not separate them.
+Table~\ref{tab:detect} gives detection of a blind redirection when tests and
+slip samples both occur at rate $1/20$. Three results follow. First, $C_1$
+never detects a redirection. A machine that redirects before encryption
+produces an internally consistent board. Second, $C_2$ matches the analytical
+bound $1-(1-p)^k$ within its intervals. Third, at this equal rate, $C_2$ and
+a simple random sample of slips ($C_0$) detect the blind adversary equally
+well. Rate alone does not separate them.
 
 \subsection{Degradation Under Fingerprinting Adversaries}\label{sec:fpres}
 
@@ -787,45 +799,50 @@ leakage 0 and 1, is in the artefact; no 95\% interval is wider than $\pm 0.022$.
 \label{fig:detection}
 \end{figure}
 
-Figure~\ref{fig:detection} gives detection under $C_2$ by adversary at rate
-$1/20$. The blind adversary and the oracle, never detected, bracket the range.
-Against a disciplined tester, the temporal and interaction adversaries track
-the blind baseline, because there is no behavioural signal: $A_2$ is detected
-with probability 0.937 at $k = 50$, against 0.917 for the blind case, so
-trained testers restore detection. Against a naive tester, $A_2$ evades most
-challenges, falling to 0.220 at $k = 50$. Schedule leakage degrades detection
-smoothly from the blind baseline to zero at full leakage. The gap is large
-exactly when the tester is distinguishable or the schedule leaks.
+Figure~\ref{fig:detection} gives detection under $C_2$ for each adversary at
+rate $1/20$. The blind adversary sits at the top of the range. The oracle sits
+at the bottom and is never detected. Against a disciplined tester, the
+temporal and interaction adversaries track the blind baseline, because they
+have no behavioural signal to use. At $k = 50$, $A_2$ is detected with
+probability 0.937, against 0.917 for the blind adversary. Trained testers thus
+restore detection. Against a naive tester, $A_2$ avoids most challenges, and
+detection falls to 0.220 at $k = 50$. Schedule leakage lowers detection
+steadily, from the blind baseline with no leakage to zero with full leakage.
+The gap is large exactly when the tester can be told apart from voters or the
+schedule leaks.
 
-The tester profiles are synthetic distributions chosen to stress the
-assumption, not measurements of people. Voters arrive with exponential gaps of mean 90\,s, take a log-normal
-time from selection to confirmation with median 1.8\,s (log-scale
-$\sigma = 0.5$), and use the accessibility keypad 3\% of the time. A
-disciplined tester is drawn from the same distributions. A naive tester
-confirms more slowly (median 4.5\,s, $\sigma = 0.4$) and uses the keypad 80\%
-of the time. Measuring real testers and voters needs a user study, which is
-future work.
+The tester profiles are synthetic. We chose them to stress the assumption;
+they are not measurements of people. Voters arrive with exponential gaps of
+mean 90\,s. Their time from selection to confirmation is log-normal with
+median 1.8\,s (log-scale $\sigma = 0.5$), and they use the accessibility
+keypad 3\% of the time. A disciplined tester is drawn from the same
+distributions. A naive tester confirms more slowly (median 4.5\,s, $\sigma =
+0.4$) and uses the keypad 80\% of the time. Measuring real testers and voters
+needs a user study, which is future work.
 
 \subsection{Detection by Test Rate}\label{sec:rate}
-Against a blind adversary, detection under $C_2$ follows $1-(1-p)^k$ at each
-of three test rates: at $k = 50$ it is 0.632, 0.917 and 0.995 at rates $1/50$,
-$1/20$ and $1/10$; the full grid of 3 rates by 6 values of $k$ is in the
+Against a blind adversary, detection under $C_2$ follows $1-(1-p)^k$ at all
+three test rates. At $k = 50$ it is 0.632, 0.917 and 0.995 at rates $1/50$,
+$1/20$ and $1/10$. The full grid of 3 rates by 6 values of $k$ is in the
 artefact.
 
 \subsection{Matched-Audit-Volume Comparison Against Current Practice}\label{sec:segment}
-Table~\ref{tab:segment} is the headline comparison, over an assembly segment
-of 250 booths of 800 voters. Current practice hand-counts the slips of 5
-booths, 4,000 slips. $C_2$ at $p = 1/50$ places 16 test ballots per booth on
-average, also 4,000 units. At matched audit volume, $C_2$ detects as well as a
-simple random sample of slips, and better than cluster sampling whenever the
-manipulation is concentrated in a few booths, the case an insider-firmware
-adversary produces; cluster sampling is marginally ahead only when the
-manipulation is spread to one vote per booth. Units are not labour: a test
-ballot costs more labour than counting a slip, and falls during the poll
-rather than after it. The comparison is for a blind adversary. The $C_0$
-figures assume every audited slip is intact and read correctly; faded thermal
-paper, printer jams and gaps in custody all lower the paper audit's real
-detection rate, so the $C_0$ columns are an upper bound.
+Table~\ref{tab:segment} is the headline comparison. It covers an assembly
+segment of 250 booths of 800 voters. Current practice hand-counts the slips of
+5 booths, which is 4,000 slips. $C_2$ at $p = 1/50$ places 16 test ballots per
+booth on average, also 4,000 units in total. At this matched audit volume,
+$C_2$ detects as well as a simple random sample of slips. It detects better
+than cluster sampling whenever the manipulation is concentrated in a few
+booths, which is what an insider-firmware adversary produces. Cluster sampling
+is slightly ahead only when the manipulation is spread out at one vote per
+booth.
+
+Units are not labour. A test ballot costs more labour than counting a slip,
+and it falls during the poll rather than after it. The comparison is for a
+blind adversary. The $C_0$ figures also assume that every audited slip is
+intact and read correctly. Faded thermal paper, printer jams and gaps in
+custody all lower the paper audit's real detection rate, so the $C_0$ columns
+are an upper bound.
 
 \begin{table}[t]
 \caption{Assembly-segment detection at matched audit volume (250 booths of
@@ -851,11 +868,12 @@ $C_2$, $p=1/20$ \\
 \end{table}
 
 \subsection{Property Attribution and False Rejection}\label{sec:attribution}
-Table~\ref{tab:attribution} runs each attack once on a full-crypto exported
-board. Every attack is attributed to the property it violates, and a clean
-board and $C_1$ are accepted. The redirection board is attributed to P3 only
-when the tester's record is supplied; without it the board is consistent and
-accepted, the dependence made explicit in Section~\ref{sec:threat}.
+Table~\ref{tab:attribution} runs each attack once on an exported board with
+real cryptography. Every attack is attributed to the property it violates. A
+clean board and a $C_1$ board are both accepted. The redirection board is
+attributed to P3 only when the tester's record is supplied. Without the
+record, the board is consistent and is accepted. This is the dependence made
+explicit in Section~\ref{sec:threat}.
 
 \begin{table}[t]
 \caption{Attack attribution on full-crypto boards. Each board is verified with
@@ -876,15 +894,16 @@ Configuration $C_1$ & Accept, P3 not exercised & Accept, P3 not exercised \\
 \end{tabular}
 \end{table}
 
-Twelve clean full-crypto elections of 40 ballots verify with zero false
-rejections, the figure the whole evaluation rests on; twelve redirection runs
-check the fast model (Section~\ref{sec:limits}). As a sanity check, the blind
-adversary is checked against the analytical bound
-in 18 cells (3 test rates $\times$ 6 values of $k$). With 18 unadjusted 95\%
+Twelve clean elections of 40 ballots, with real cryptography, verify with
+zero false rejections. The whole evaluation rests on this figure. Twelve
+redirection runs check the fast model (Section~\ref{sec:limits}).
+
+As a sanity check, we compare the blind adversary with the analytical bound in
+18 cells: 3 test rates times 6 values of $k$. With 18 unadjusted 95\%
 intervals, about one cell would fall outside by chance, and one does ($p =
-1/10$, $k = 2$). With the Bonferroni correction, each cell tested at level
-$0.05/18$, all 18 pass, so the chance of any false alarm across the family is
-at most 0.05. The oracle's detection rate is 0.0 throughout.
+1/10$, $k = 2$). The Bonferroni correction tests each cell at level $0.05/18$.
+Under it all 18 cells pass, so the chance of any false alarm across the family
+is at most 0.05. The oracle's detection rate is 0.0 throughout.
 
 \subsection{Hardware Performance}\label{sec:hwresults}
 
@@ -907,30 +926,31 @@ $m$ & encrypt p50 & prove p50 & total p50 & total p99 \\
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:hw} gives per-ballot cost on the Pi; it did not thermally
-throttle on any run. Cost grows linearly in $m$, dominated by
+Table~\ref{tab:hw} gives the per-ballot cost on the Pi, which did not
+thermally throttle on any run. Cost grows linearly in $m$ and is dominated by
 3072-bit modular exponentiations. A least-squares fit over $m \in
-\{2,4,6,8\}$ gives a per-ballot total of $0.59 + 1.07\,m$ seconds, fitting
-every measured median within 0.5\,ms. At the default $m = 6$ (five candidates
-and NOTA) a ballot costs 7.0\,s end to end, with the 99th percentile within
-2\% of the median, and peak terminal memory was 21\,MB. A Lok Sabha unit holds
-up to 16 candidates; at $m = 16$ a ballot costs 17.7\,s, matching the fit
-outside the range it was fitted on.
+\{2,4,6,8\}$ gives a per-ballot total of $0.59 + 1.07\,m$ seconds. The fit
+matches every measured median within 0.5\,ms. At the default $m = 6$ (five
+candidates and NOTA), a ballot costs 7.0\,s end to end. The 99th percentile is
+within 2\% of the median, and peak terminal memory was 21\,MB. A Lok Sabha
+unit holds up to 16 candidates. At $m = 16$ a ballot costs 17.7\,s, as the
+fit predicts outside the range it was fitted on.
 
-At $m = 16$ the unoptimised prototype therefore handles about 200 ballots per
+At $m = 16$, the unoptimised prototype therefore handles about 200 ballots per
 hour. The Election Commission caps a polling station at 1,200
-electors~\cite{eci2025bihar}. Even at full turnout over the usual 11-hour
-polling day, 7\,a.m.\ to 6\,p.m.\ (closing times vary by
-constituency~\cite{eci2024poll}), that averages about 109 voters per hour, so the
-prototype keeps pace with the average rate at the largest permitted booth,
-with less than a factor of two to spare at peak hours. Most of the cost can be
-moved before the poll. Because the encryption randomness is fixed in advance,
-$g^{r_i}$ and $pk^{r_i}$ can be precomputed, which removes the encryption
-share of the cost, 5.7\,s of the 17.7\,s at $m = 16$. Most proof
+electors~\cite{eci2025bihar}. Polling usually runs for 11 hours, from 7\,a.m.\
+to 6\,p.m., though closing times vary by constituency~\cite{eci2024poll}. Even
+at full turnout, that averages about 109 voters per hour. The prototype keeps
+pace with the average rate at the largest permitted booth, with less than a
+factor of two to spare at peak hours.
+
+Most of the cost can be moved before the poll. The encryption randomness is
+fixed in advance, so $g^{r_i}$ and $pk^{r_i}$ can be precomputed. That removes
+the encryption share of the cost: 5.7\,s of the 17.7\,s at $m = 16$. Most proof
 exponentiations do not depend on the vote and can be prepared for both
-branches. Deriving the proof nonces from per-ballot values committed before
-the poll would let them be prepared too, and would bring them under the
-challenge check described in Section~\ref{sec:limits}. We have not measured an
+branches. The proof nonces could be prepared too, if they were derived from
+per-ballot values committed before the poll. That would also bring them under
+the challenge check (Section~\ref{sec:limits}). We have not measured an
 optimised build.
 
 % ===========================================================================
