@@ -14,7 +14,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 603
+      "seconds": 450
     },
     {
       "kind": "clean",
@@ -23,7 +23,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 602
+      "seconds": 448
     },
     {
       "kind": "clean",
@@ -32,7 +32,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 603
+      "seconds": 452
     },
     {
       "kind": "clean",
@@ -41,7 +41,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 608
+      "seconds": 451
     },
     {
       "kind": "clean",
@@ -50,7 +50,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 592
+      "seconds": 464
     },
     {
       "kind": "clean",
@@ -59,7 +59,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 589
+      "seconds": 460
     },
     {
       "kind": "clean",
@@ -68,7 +68,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 589
+      "seconds": 461
     },
     {
       "kind": "clean",
@@ -77,7 +77,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 596
+      "seconds": 463
     },
     {
       "kind": "clean",
@@ -86,7 +86,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 587
+      "seconds": 462
     },
     {
       "kind": "clean",
@@ -95,7 +95,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 589
+      "seconds": 459
     },
     {
       "kind": "clean",
@@ -104,7 +104,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 589
+      "seconds": 463
     },
     {
       "kind": "clean",
@@ -113,7 +113,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 595
+      "seconds": 463
     },
     {
       "kind": "redirect",
@@ -122,7 +122,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 597,
+      "seconds": 442,
       "redirected": [
         6,
         10,
@@ -149,7 +149,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 599,
+      "seconds": 447,
       "redirected": [
         1,
         14,
@@ -175,7 +175,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 593,
+      "seconds": 438,
       "redirected": [
         2,
         6,
@@ -200,7 +200,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 600,
+      "seconds": 444,
       "redirected": [
         4,
         5,
@@ -225,7 +225,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 597,
+      "seconds": 430,
       "redirected": [
         12,
         16,
@@ -247,7 +247,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 599,
+      "seconds": 425,
       "redirected": [
         1,
         4,
@@ -269,7 +269,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 601,
+      "seconds": 433,
       "redirected": [
         3,
         10,
@@ -294,7 +294,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 604,
+      "seconds": 430,
       "redirected": [
         12,
         18,
@@ -318,7 +318,7 @@
       "failed_property": null,
       "reason": null,
       "P3": "passed",
-      "seconds": 643,
+      "seconds": 463,
       "redirected": [
         3,
         4,
@@ -342,7 +342,7 @@
       "failed_property": "P3",
       "reason": "opened candidate 1, tester selected 0",
       "P3": "failed",
-      "seconds": 636,
+      "seconds": 460,
       "redirected": [
         4,
         6,
@@ -369,7 +369,7 @@
       "failed_property": "P3",
       "reason": "opened candidate 0, tester selected 5",
       "P3": "failed",
-      "seconds": 638,
+      "seconds": 460,
       "redirected": [
         3,
         7,
@@ -394,7 +394,7 @@
       "failed_property": "P3",
       "reason": "opened candidate 3, tester selected 2",
       "P3": "failed",
-      "seconds": 642,
+      "seconds": 461,
       "redirected": [
         11,
         12,
