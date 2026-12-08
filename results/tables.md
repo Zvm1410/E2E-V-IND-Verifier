@@ -13,7 +13,7 @@ Detection rates are proportions over 2000 simulated elections of 200 ballots, wi
 | 20 | 0.646 [0.625, 0.667] | 0.000 [0.000, 0.002] | 0.637 [0.616, 0.658] | 0.642 |
 | 50 | 0.936 [0.925, 0.946] | 0.000 [0.000, 0.002] | 0.917 [0.905, 0.929] | 0.923 |
 
-At the same sampling rate, test ballots (C2) and a simple random sample of slips (C0) detect a blind redirection equally; the comparison that matters is at matched effort against current practice (Table 4).
+At the same sampling rate, test ballots (C2) and a simple random sample of slips (C0) detect a blind redirection equally; the comparison that matters is at matched audit volume against current practice (Table 4).
 
 ## Table 2. Fingerprinting adversaries under C2 (p = 1/20)
 
@@ -41,7 +41,7 @@ Detection under C2 assumes an honest, disciplined tester. A tester whose behavio
 | 1/20 | 0.047 [0.039, 0.057] | 0.106 [0.094, 0.121] | 0.222 [0.204, 0.241] | 0.405 [0.384, 0.427] | 0.637 [0.616, 0.658] | 0.917 [0.905, 0.929] |
 | 1/10 | 0.100 [0.087, 0.113] | 0.211 [0.194, 0.229] | 0.408 [0.387, 0.430] | 0.649 [0.628, 0.670] | 0.867 [0.851, 0.881] | 0.995 [0.991, 0.997] |
 
-## Table 4. Assembly segment: detection at matched effort
+## Table 4. Assembly segment: detection at matched audit volume
 
 A segment of 250 booths of 800 voters. Units handled by each mechanism:
 

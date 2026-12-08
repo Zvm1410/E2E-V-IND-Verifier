@@ -204,7 +204,7 @@ def render(results):
         "", headline(rows, k_values), "",
         "At the same sampling rate, test ballots (C2) and a simple random sample of "
         "slips (C0) detect a blind redirection equally; the comparison that matters is "
-        "at matched effort against current practice (Table 4).",
+        "at matched audit volume against current practice (Table 4).",
         "",
         f"## Table 2. Fingerprinting adversaries under C2 (p = {HEADLINE_P})",
         "", fingerprinting(rows, k_values), "",
@@ -217,7 +217,7 @@ def render(results):
         "",
         "## Table 3. C2 with a blind adversary, by test rate",
         "", by_rate(rows, k_values, p_values), "",
-        "## Table 4. Assembly segment: detection at matched effort",
+        "## Table 4. Assembly segment: detection at matched audit volume",
         "",
         f"A segment of {SEGMENT_BOOTHS} booths of {SEGMENT_SIZE} voters. Units handled "
         "by each mechanism:",

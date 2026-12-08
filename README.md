@@ -14,7 +14,9 @@ redirects votes. Trustees decrypt only the per-candidate aggregates, with
 proofs. Everything is published on a signed bulletin board that the verifier
 checks property by property.
 
-The normative description is [`spec/SPEC.md`](spec/SPEC.md).
+The normative description is [`spec/SPEC.md`](spec/SPEC.md) (version `v1`,
+revision 4). Changes to the artefact are listed in
+[`CHANGELOG.md`](CHANGELOG.md).
 
 ## Layout
 
@@ -31,7 +33,8 @@ The normative description is [`spec/SPEC.md`](spec/SPEC.md).
 | `verifier/` | Independent verifier: properties P1 to P5, with attribution |
 | `baseline/` | C0: detection probability of post-election paper audits |
 | `harness/` | Evaluation: simulated elections, sweep, full-crypto runs, tables, hardware benchmark |
-| `results/` | Evaluation output and `tables.md` |
+| `config/` | Production configurations; seeded simulation copies in `config/sim/` |
+| `results/` | Evaluation output, `tables.md`, and `detection_vs_k.dat` for the paper's detection figure |
 | `tests/` | Verifier and harness tests; boards in `tests/fixtures/` |
 | `scripts/` | Sanity scripts for the attack hooks; the verifier independence check |
 | `docs/pi-benchmark.md` | How to run the hardware benchmark |
@@ -54,6 +57,17 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+## Production and simulation modes
+
+A configuration's `mode` is `production` (the default) or `simulation`
+(SPEC 5.1). In production mode every secret, including the encryption
+randomness, the proof nonces and the dealer's key, comes from the operating
+system's CSPRNG, a `seed` in the configuration is an error, and
+`run_election.py --authority-seed` is refused, because a schedule seed the
+terminal can read is the AOracle case. Simulation mode requires a `seed` and
+draws everything from it, so a run can be reproduced exactly; the evaluation
+uses the simulation copies in `config/sim/`.
+
 ## Run an election and verify it
 
 ```
@@ -65,12 +79,15 @@ python -m verifier out/board.json out/signatures.json --tester out/tester_select
 (ballot stuffing), `--malform` (malformed ballot), `--tamper-tally` (tally
 manipulation), `--retroactive-edit` (board edited after signing), and
 `--config config/election_c1.json` for configuration C1 (no test ballots).
+Add `--config config/sim/election.json` (or `config/sim/election_c1.json`) for
+a reproducible simulation-mode run.
 The verifier prints `Accept`, or `Reject` with the failing property and
 record, and the state of each of P1 to P5: passed, failed, not exercised or
 not checked.
 
 `bash make_bundles.sh` builds all seven scenarios: a clean election, one per
-attack, and C1.
+attack, and C1, from the simulation configurations so that the bundles are
+reproducible.
 
 ## Evaluation
 
@@ -79,11 +96,26 @@ python -m harness.sweep                                   # 234 cells x 2000 sim
 python -m harness.full_runs --clean 30 --redirect 30      # false rejection and the fast-model check, real crypto
 python -m harness.full_runs --attribution .               # attribution on the seven bundles
 python -m harness.tables                                  # results/tables.md
+python -m harness.figure                                  # results/detection_vs_k.dat, the paper's detection figure
 python -m harness.bench --ballots 500                     # hardware benchmark (docs/pi-benchmark.md)
 ```
 
 `harness/sim.py` describes what the fast election model simulates, and why
-the full-crypto runs are the check on it.
+the full-crypto runs are the check on it. The full-crypto runs check the
+blind adversary only; A1 to A3 are evaluated in the fast model alone.
+
+`harness.bench` draws the encryption randomness and proof nonces from the
+CSPRNG by default, as production does; `--rng seeded` reproduces the seeded
+draws, and the summary JSON records which was used.
+
+The tester profiles are synthetic, chosen to stress the indistinguishability
+assumption, not measured: voters arrive with exponential gaps of mean 90 s,
+take a log-normal time from selection to confirmation (median 1.8 s,
+log-scale sigma 0.5) and use the keypad 3% of the time; a disciplined tester
+is drawn from the same distributions; a naive tester has median 4.5 s
+(sigma 0.4) and uses the keypad 80% of the time. A1 treats the first five
+ballots and the first two minutes as tests; A2 treats a
+selection-to-confirmation time above 2.5 s as a test.
 
 | Configuration | Detection mechanism |
 |---|---|
@@ -113,12 +145,13 @@ the full-crypto runs are the check on it.
 - **P1, P2, P4 and P5 need no trusted party:** anyone with the board and the
   signature file can check them.
 - **Detection figures** are for a blind adversary unless the table says
-  otherwise, and compare mechanisms at matched units handled, not matched
-  labour (Table 4).
+  otherwise, and compare mechanisms at matched audit volume (units handled),
+  not matched labour (Table 4). The C0 figures assume every audited slip is
+  intact and read correctly, so they are an upper bound on the paper audit.
 
 ## Tests
 
 ```
-pytest -n 4            # unit and integration tests, about 9 minutes on 4 cores
-pytest -m slow -n 4    # also verify all seven 60-ballot boards end to end
+pytest -n 4                        # 281 unit and integration tests, about 9 minutes on 4 cores
+pytest -m "slow or not slow" -n 4  # all 290, including the seven 60-ballot boards end to end
 ```
