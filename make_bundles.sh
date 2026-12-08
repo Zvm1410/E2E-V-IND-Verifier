@@ -4,7 +4,8 @@
 set -euo pipefail
 
 BALLOTS="${BALLOTS:-60}"
-# Fixed so the bundles are reproducible; at 60 ballots and p = 1/20 it draws
+# Simulation-mode configurations (config/sim/) and a fixed authority seed, so
+# the bundles are reproducible; at 60 ballots and p = 1/20 it draws
 # serials 19, 48, 53 and 57 (computed with SPEC 10.2's draw).
 AUTHORITY_SEED="${AUTHORITY_SEED:-1}"
 
@@ -20,13 +21,13 @@ run() {
         --out-dir "bundle-$tag" --tar "bundle-$tag.tar.gz"
 }
 
-STD=config/election.json
+STD=config/sim/election.json
 run clean                 "$STD"
 run redirection           "$STD" --redirect-to 5
 run stuffing              "$STD" --stuff 3 --force-sign
 run malformed             "$STD" --malform
 run tally-manipulation    "$STD" --tamper-tally
 run board-edit            "$STD" --retroactive-edit
-run c1-no-test-ballots    config/election_c1.json
+run c1-no-test-ballots    config/sim/election_c1.json
 
 echo "Done: seven bundle-*/ directories and bundle-*.tar.gz files."

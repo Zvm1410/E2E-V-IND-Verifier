@@ -19,8 +19,9 @@ mathematical operation comes from ``crypto.elgamal``, ``crypto.group`` or
 from __future__ import annotations
 
 import random
+import secrets
 from dataclasses import dataclass
-from typing import Dict, List, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from crypto.group import P as p, Q as q, G as g
 from crypto.elgamal import keypair_from_secret
@@ -45,23 +46,25 @@ class TrusteeSetup:
 def run_dealer(
     n: int,
     t: int,
-    seed: int,
+    seed: Optional[int] = None,
 ) -> TrusteeSetup:
-    """Deterministic trusted dealer ceremony.
+    """Trusted dealer ceremony.
 
-    Deterministic on ``seed`` so an end-to-end run can be reproduced.
-    Determinism is provided by ``random.Random(seed)`` for sk selection
-    and by Shamir's own ``seed`` argument for the polynomial. Neither
-    is a security claim; production would use ``secrets`` and a real
-    DKG. See the note at the top of this module.
+    With ``seed=None`` (production) sk and the Shamir coefficients come
+    from the OS CSPRNG. With an integer seed (simulation mode only, see
+    app/services/randomness.py) they come from ``random.Random(seed)`` so
+    an end-to-end run can be reproduced; that is not a security claim.
+    A deployment would replace the dealer with a DKG. See the note at the
+    top of this module.
     """
     if not (1 <= t <= n):
         raise ValueError(f"threshold t={t} out of range for n={n}")
 
-    rng = random.Random(seed)
-    # sk in [1, q). Do NOT use secrets here: we want determinism from
-    # the seeded harness so the whole election can be replayed.
-    sk = 1 + rng.randrange(q - 1)
+    # sk in [1, q).
+    if seed is None:
+        sk = 1 + secrets.randbelow(q - 1)
+    else:
+        sk = 1 + random.Random(seed).randrange(q - 1)
     _, pk = keypair_from_secret(sk)
 
     # Deterministic Shamir split; sss.split_secret takes its own seed.
@@ -69,7 +72,8 @@ def run_dealer(
         secret=sk,
         threshold=t,
         num_shares=n,
-        seed=seed ^ 0xA5A5A5A5,          # keep sss seed distinct from sk seed
+        # None: OS CSPRNG. Otherwise keep the sss seed distinct from sk's.
+        seed=None if seed is None else seed ^ 0xA5A5A5A5,
     )
     shares: Dict[int, int] = {x: y for x, y in raw_shares}
 

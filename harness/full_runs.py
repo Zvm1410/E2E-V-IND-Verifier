@@ -64,7 +64,11 @@ def _run_election(repo, config, ballots, out_dir, extra=()):
 
 
 def _config_with_seed(repo, seed, tmp):
-    cfg = json.loads((Path(repo) / "config" / "election.json").read_text())
+    # Simulation mode: each run is reproducible from its seed. The secrets
+    # then come from a seeded generator, which is what makes a run
+    # replayable and why a production configuration refuses a seed.
+    cfg = json.loads((Path(repo) / "config" / "sim" / "election.json").read_text())
+    assert cfg["mode"] == "simulation"
     cfg["seed"] = seed
     path = Path(tmp) / f"election_{seed}.json"
     path.write_text(json.dumps(cfg))

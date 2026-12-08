@@ -64,8 +64,8 @@ def main() -> int:
     parser.add_argument("--redirect-to", type=int, default=None,
                         help="Vote redirection: encrypt this candidate index instead of the voter's choice.")
     parser.add_argument("--authority-seed", type=int, default=None,
-                        help="Reproducible testing-authority seed (simulation only); "
-                             "default draws 32 bytes from the OS.")
+                        help="Reproducible testing-authority seed. Simulation-mode "
+                             "configurations only; default draws 32 bytes from the OS.")
     parser.add_argument("--redirect-serials", type=str, default=None,
                         help="Comma-separated serials to redirect, each to the next "
                              "candidate after the voter's choice (harness full runs).")
@@ -99,7 +99,15 @@ def main() -> int:
     print(f"    authorities k/N : ({cfg.agent_k}, {cfg.agents})")
     print(f"    test rate       : {cfg.test_rate_num}/{cfg.test_rate_den}")
     print(f"    ballots_expected: {cfg.ballots_expected}")
-    print(f"    seed            : {cfg.seed}")
+    if cfg.simulation:
+        print(f"    mode            : SIMULATION, seed {cfg.seed} "
+              "(seeded generator: not for a real election)")
+    else:
+        print("    mode            : production (secrets from the OS CSPRNG)")
+    if args.authority_seed is not None and not cfg.simulation:
+        print("ERROR: --authority-seed needs a simulation-mode configuration. A schedule "
+              "seed the machine could know is the AOracle adversary.", file=sys.stderr)
+        return 2
 
     # -------- 2. Initialise election ---------------------------------
     from app.services.poll_state import PollState
@@ -143,7 +151,9 @@ def main() -> int:
     ballots_to_cast = min(int(args.ballots), cfg.ballots_expected)
     # Deterministic per-ballot voter choices so ``--verify-tally`` can
     # assert an expected result.
-    voter_rng = random.Random(cfg.seed ^ 0xDECAFBAD ^ args.seed_offset)
+    # (Voter choices are not secret; they are the simulated electorate.)
+    voter_rng = (random.Random(cfg.seed ^ 0xDECAFBAD ^ args.seed_offset)
+                 if cfg.simulation else random.Random())
     # The tester challenges exactly the serials the committed schedule
     # drew (SPEC 10.2), no more and no fewer. A spoil on any other serial,
     # or a scheduled serial left unchallenged, is a P3 failure.
@@ -159,7 +169,7 @@ def main() -> int:
         # ---- Malformed ballot injection -----------------------------
     if args.malform:
         print("    ATTACK        : injecting a malformed ballot before the cast loop")
-        import random as _random
+        from app.services.randomness import secret_rng
         from crypto.encrypt_and_prove import encrypt_and_prove as _eap
         from crypto.record import build_ballot_record
         from board import board as _bb
@@ -169,7 +179,7 @@ def main() -> int:
             candidate_index=0, r_vector=_r, Q=service.Q,
             booth_id=cfg.booth_id, ballot_serial=malformed_serial,
             pk=service.trustee_setup.pk, m=cfg.candidate_count,
-            rng=_random.Random(0xDEADBEEF),
+            rng=secret_rng(cfg, lambda seed: 0xDEADBEEF),
         )
         # Forge: flip one hex nibble in the first proof's c0.
         # ValidityProof is a frozen dataclass, so mutate via dataclass.replace.
@@ -263,8 +273,11 @@ def main() -> int:
     transcript_partials: List[dict] = []
     lagrange_by_str: Dict[str, str] = {}
 
-    # A deterministic RNG for the decryption proofs so runs are reproducible.
-    proof_rng = random.Random(cfg.seed ^ 0xBEEFCAFE)
+    # Decryption-proof nonces. A known nonce gives away the trustee's share
+    # (f = w + c * s_j), so production draws them from the OS CSPRNG;
+    # simulation mode seeds them so runs are reproducible.
+    from app.services.randomness import secret_rng
+    proof_rng = secret_rng(cfg, lambda seed: seed ^ 0xBEEFCAFE)
 
     for i, column in enumerate(columns):
         if not column:

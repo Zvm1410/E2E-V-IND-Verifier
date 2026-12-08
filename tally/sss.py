@@ -1,4 +1,5 @@
 import random
+import secrets
 from crypto.group import Q as q
 
 PRIME = q
@@ -11,13 +12,16 @@ def generate_coefficients(secret, threshold, seed):
     Parameters:
         secret (int): The secret to be shared.
         threshold (int): Minimum shares required to reconstruct.
-        seed (int): Seed for deterministic randomness.
+        seed (int or None): Seed for deterministic randomness (simulation
+            only); None draws from the OS CSPRNG.
 
     Returns:
         list: Polynomial coefficients.
     """
 
-    rng = random.Random(seed)
+    # seed=None: the OS CSPRNG (production). An integer seed gives a
+    # reproducible polynomial for simulated runs only.
+    rng = secrets.SystemRandom() if seed is None else random.Random(seed)
 
     coefficients = [secret]
 
@@ -40,7 +44,7 @@ def evaluate_polynomial(coefficients, x):
     return result % PRIME
 
 
-def split_secret(secret, threshold, num_shares, seed):
+def split_secret(secret, threshold, num_shares, seed=None):
     """
     Split the secret into shares.
 
@@ -48,7 +52,8 @@ def split_secret(secret, threshold, num_shares, seed):
         secret (int): Secret to split.
         threshold (int): Minimum shares needed.
         num_shares (int): Total number of shares.
-        seed (int): Seed for deterministic randomness.
+        seed (int or None): Seed for deterministic randomness (simulation
+            only); None draws from the OS CSPRNG.
 
     Returns:
         list: List of (x, y) shares.

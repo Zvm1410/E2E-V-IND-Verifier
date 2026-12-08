@@ -31,7 +31,6 @@ from ``crypto`` or ``tally``.
 from __future__ import annotations
 
 import hashlib
-import random
 import secrets
 import time
 from dataclasses import dataclass, field
@@ -39,6 +38,7 @@ from typing import Any, Dict, List, Optional
 
 from app.models.election_config import ElectionConfig
 from app.services.poll_state import BallotSession, PollState
+from app.services.randomness import dealer_seed, nonce_bytes, secret_rng
 
 # --- crypto --------------------------------------------------
 from crypto.group import P as p_mod, Q as q_ord, G as g_gen
@@ -190,7 +190,7 @@ class BallotService:
         self.trustee_setup: TrusteeSetup = run_dealer(
             n=config.trustees_n,
             t=config.trustees_t,
-            seed=config.seed,
+            seed=dealer_seed(config),   # None in production: OS CSPRNG
         )
         # board.authority.initialize_authority_keys uses `cryptography` and its
         # own OS RNG - Ed25519 signing is not part of the deterministic
@@ -273,7 +273,9 @@ class BallotService:
     def _prepare_pre_poll(self) -> None:
         """Draw the randomness vector and nonce for every serial.
 
-        Deterministic on ``self.config.seed`` for replay.
+        Production mode draws from the OS CSPRNG; simulation mode from a
+        generator seeded with ``self.config.seed``, for replay
+        (app/services/randomness.py).
 
         For each serial in [1, ballots_expected]:
 
@@ -287,7 +289,7 @@ class BallotService:
         """
         ballots = int(self.config.ballots_expected)
         m = self.config.candidate_count
-        rng = random.Random(int(self.config.seed))
+        rng = secret_rng(self.config, lambda seed: seed)
 
         booth_bytes = S32(self.config.booth_id)
 
@@ -301,9 +303,9 @@ class BallotService:
                 r_int.append(r)
                 r_hex.append(I2B(r).hex())
 
-            nonce_raw = rng.randbytes(32)
+            nonce_raw = nonce_bytes(rng, 32)
             if all(b == 0 for b in nonce_raw):
-                nonce_raw = b"\x01" + rng.randbytes(31)
+                nonce_raw = b"\x01" + nonce_bytes(rng, 31)
             nonce_hex = nonce_raw.hex()
 
             digest = hashlib.sha256()
@@ -371,10 +373,12 @@ class BallotService:
             r_hex = [I2B(r).hex() for r in r_int]
             nonce_hex = secrets.token_hex(32)
 
-        # Deterministic per-ballot RNG for the proof randomness (w, c_d,
-        # f_d). Fed into encrypt_and_prove; seeded from (config.seed, serial) so
-        # tests can reproduce a specific ballot.
-        proof_rng = random.Random((int(self.config.seed) << 32) ^ (serial * 2654435761 & 0xFFFFFFFF))
+        # The proof randomness (w, c_d, f_d), fed into encrypt_and_prove.
+        # Production: the OS CSPRNG. Simulation: seeded from (config.seed,
+        # serial) so a simulated ballot can be reproduced.
+        proof_rng = secret_rng(
+            self.config,
+            lambda seed: (seed << 32) ^ (serial * 2654435761 & 0xFFFFFFFF))
 
         t0 = time.perf_counter()
         cts, vps, sp = b_encrypt_and_prove(
@@ -489,7 +493,7 @@ class BallotService:
             # is what makes the ballot stuffing catchable by the
             # register / spoil audit).
             r_int = [1 + secrets.randbelow(q_ord - 1) for _ in range(m)]
-            proof_rng = random.Random(0xB000 + offset)
+            proof_rng = secret_rng(self.config, lambda seed: 0xB000 + offset)
             cts, vps, sp = b_encrypt_and_prove(
                 candidate_index=0,
                 r_vector=r_int,

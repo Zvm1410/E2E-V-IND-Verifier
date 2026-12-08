@@ -276,7 +276,7 @@ class AdminScreen(QWidget):
         recover the per-candidate vote counts, and write the tally
         sections to the board. Fires the tally-manipulation hook here if
         that attack toggle is on."""
-        import random
+        from app.services.randomness import secret_rng
         from tally.threshold import (
             aggregate_ciphertexts, threshold_decrypt,
             build_decryption_transcript,
@@ -297,7 +297,8 @@ class AdminScreen(QWidget):
             tally = {}
             partials = []
             lagrange = {}
-            proof_rng = random.Random(cfg.seed ^ 0xBEEFCAFE)
+            # OS CSPRNG in production; seeded only in simulation mode.
+            proof_rng = secret_rng(cfg, lambda seed: seed ^ 0xBEEFCAFE)
 
             for i, column in enumerate(columns):
                 if not column:

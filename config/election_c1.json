@@ -39,6 +39,5 @@
     "num": 0,
     "den": 20
   },
-  "ballots_expected": 200,
-  "seed": 20260804
+  "ballots_expected": 200
 }

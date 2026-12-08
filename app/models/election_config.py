@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Optional
 
 from app.models.candidate import Candidate
 
@@ -15,7 +16,13 @@ class ElectionConfig:
     test_rate_num: int
     test_rate_den: int
     ballots_expected: int
-    seed: int
+    # Simulation mode only (app/services/randomness.py); None in production.
+    seed: Optional[int] = None
+    mode: str = "production"
+
+    @property
+    def simulation(self) -> bool:
+        return self.mode == "simulation"
 
     @property
     def candidate_count(self) -> int:

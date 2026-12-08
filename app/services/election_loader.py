@@ -111,7 +111,26 @@ def load_election_config(path: str | Path) -> ElectionConfig:
         )
 
     ballots_expected = _require_positive_int(data, "ballots_expected", "ballots_expected")
-    seed = _require_int(data, "seed", "seed")
+    # Secret randomness (app/services/randomness.py). A production election,
+    # the default, draws every secret from the OS CSPRNG and takes no seed.
+    # A seed is accepted only with "mode": "simulation", where a seeded
+    # generator makes an evaluation run reproducible.
+    mode = data.get("mode", "production")
+    if mode not in ("production", "simulation"):
+        raise ElectionConfigError(
+            "Invalid field 'mode': expected \"production\" or \"simulation\"."
+        )
+    if mode == "simulation":
+        seed = _require_int(data, "seed", "seed")
+    elif "seed" in data:
+        raise ElectionConfigError(
+            "Field 'seed' is accepted only with \"mode\": \"simulation\". A production "
+            "election draws every secret from the operating system's CSPRNG; a seeded "
+            "generator would let anyone holding the seed recompute the encryption "
+            "randomness and the proof nonces."
+        )
+    else:
+        seed = None
 
     return ElectionConfig(
         election_id=election_id,
@@ -125,4 +144,5 @@ def load_election_config(path: str | Path) -> ElectionConfig:
         test_rate_den=test_rate_den,
         ballots_expected=ballots_expected,
         seed=seed,
+        mode=mode,
     )

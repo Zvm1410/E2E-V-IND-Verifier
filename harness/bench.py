@@ -33,6 +33,7 @@ import hashlib
 import json
 import platform
 import random
+import secrets
 import resource
 import statistics
 import sys
@@ -79,7 +80,7 @@ def describe(values):
     }
 
 
-def run(repo, ballots, m_values, seed, warmup, verify):
+def run(repo, ballots, m_values, seed, warmup, verify, rng_kind="system"):
     encrypt_selection, encrypt_and_prove, build_ballot_record = load_prover(repo)
     rng = random.Random(seed)
     sk = 1 + rng.randrange(Q - 1)
@@ -93,8 +94,12 @@ def run(repo, ballots, m_values, seed, warmup, verify):
         started = time.perf_counter()
         for serial in range(1, warmup + ballots + 1):
             choice = rng.randrange(m)
-            r_vector = [1 + rng.randrange(Q - 1) for _ in range(m)]
-            proof_rng = random.Random(rng.getrandbits(64))
+            # The secret values come from the source a real election uses
+            # (the OS CSPRNG) unless --rng seeded asks for the simulation path.
+            secret = secrets.SystemRandom() if rng_kind == "system" else rng
+            r_vector = [1 + secret.randrange(Q - 1) for _ in range(m)]
+            proof_rng = (secret if rng_kind == "system"
+                         else random.Random(rng.getrandbits(64)))
 
             t0 = time.perf_counter()
             encrypt_selection(pk, m, choice, randomness=r_vector)
@@ -157,6 +162,7 @@ def summarise(rows, m_values, args):
         "ballots_per_m": args.ballots,
         "warmup": args.warmup,
         "seed": args.seed,
+        "rng": args.rng,
         "peak_rss_mb": round(rss_mb, 1),
         "by_m": by_m,
     }
@@ -169,6 +175,9 @@ def main(argv=None):
     ap.add_argument("--m", default="2,4,6,8", help="comma-separated candidate counts")
     ap.add_argument("--warmup", type=int, default=5, help="untimed ballots per m")
     ap.add_argument("--seed", type=int, default=20260804)
+    ap.add_argument("--rng", choices=("system", "seeded"), default="system",
+                    help="source of the secret values: the OS CSPRNG, as in a real "
+                         "election (default), or the seeded simulation generator")
     ap.add_argument("--verify", action="store_true",
                     help="also time this repository's verifier per ballot")
     ap.add_argument("--out", default=str(HERE / "results"))
@@ -177,7 +186,8 @@ def main(argv=None):
         print("note: at least 500 ballots are recommended for stable tails", file=sys.stderr)
     m_values = [int(x) for x in args.m.split(",")]
 
-    rows = run(args.repo, args.ballots, m_values, args.seed, args.warmup, args.verify)
+    rows = run(args.repo, args.ballots, m_values, args.seed, args.warmup, args.verify,
+               args.rng)
     summary = summarise(rows, m_values, args)
 
     out = Path(args.out)

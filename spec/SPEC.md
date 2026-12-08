@@ -2,7 +2,7 @@
 
 Cryptographic audit framework for end-to-end verifiable voting in air-gapped electronic voting machines.
 
-Specification version `v1`, revision 3.
+Specification version `v1`, revision 4.
 
 Revisions change no preimage and no byte encoding: every domain separation label is still `-v1`. See the change log in section 20.
 
@@ -156,16 +156,22 @@ Every preimage below is written out field by field, in order. The total byte len
   "trustees": {"n": 5, "t": 3},
   "authorities": {"agents": 4, "k": 2},
   "test_rate": {"num": 1, "den": 20},
-  "ballots_expected": 200,
-  "seed": 20260804
+  "ballots_expected": 200
 }
+```
+
+The simulation configurations in `config/sim/` add two fields:
+
+```json
+  "mode": "simulation",
+  "seed": 20260804
 ```
 
 The candidate list is identical across booths. NOTA is the last entry and is an ordinary candidate index for all cryptographic purposes.
 
 `test_rate` is a rational number given as two integers. Floating point never appears in any hashed or serialised value.
 
-`seed` drives every deterministic draw in a simulated run. In a real deployment the randomness sources named in section 10 come from `secrets`; the seeded path exists so that run 4,417 of 10,000 can be reproduced exactly.
+`mode` is `"production"` (the default when the field is absent) or `"simulation"`. In production mode every secret value (the dealer's key and Shamir coefficients, the encryption randomness `r_i`, the pre-poll nonces, and the proof nonces and simulated-branch values) is drawn from the operating system's CSPRNG, for example `1 + secrets.randbelow(q - 1)` for a value in `[1, q)`, and a `seed` field is a configuration error. In simulation mode `seed` is required and drives every deterministic draw, so that run 4,417 of 10,000 can be reproduced exactly; a seeded generator is refused outside simulation mode. Neither field is published (section 14), and neither enters `Q`.
 
 Malformed configuration produces one clear error message naming the missing or invalid field.
 
@@ -808,6 +814,12 @@ No preimage, field order, byte encoding or label changes. Section 14's field nam
 **3. Pre-poll section publishes only `K_s`, section 14.** No other per-serial value, in particular no nonce, is published before the poll; a pre-poll entry carrying a nonce is rejected under P1.
 
 **4. The schedule seed is held by the testing authority, section 10.2.** The seed is generated off the machine and only `T` is given to it, so the machine cannot compute which ballots will be challenged. No change to `T`, the draw, or any record.
+
+### Revision 4
+
+No preimage, field, field order, byte encoding or label changes. Neither `mode` nor `seed` is published or hashed. Simulation mode draws the same secrets from the same seed as revision 3, so the trustee setup, ciphertexts and spoil openings are unchanged; the officer and agent signing keys come from the operating system in both modes, as before, so `Q` and the proofs differ from run to run.
+
+**1. Production and simulation modes, section 5.1.** The configuration gains `mode`. Production mode draws every secret from the operating system's CSPRNG and rejects a `seed`; simulation mode requires a `seed` and keeps the seeded generator for reproducibility. The shipped `config/election.json` and `config/election_c1.json` are production configurations; their seeded copies are in `config/sim/`. An authority seed supplied on the command line is refused in production mode, since a schedule seed the terminal can read is the AOracle case.
 
 ## 21. Independent re-derivation record
 
