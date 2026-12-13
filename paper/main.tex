@@ -101,11 +101,10 @@ Each recording unit is paired with a voter-verifiable paper audit trail
 tampering. They do not let a third party verify the result cryptographically,
 and three gaps follow.
 
-First, the statutory audit compares the VVPAT slips of five randomly selected
+First, the audit ordered by the Supreme Court in 2019 compares the VVPAT slips of five randomly selected
 polling stations per assembly segment with the machine count. It samples whole
 booths, not individual ballots, and it is not a risk-limiting audit in the
-sense of Stark~\cite{stark2020shangrla}. In 2024 the Supreme Court declined to
-order a full slip-by-slip match as impractical. Second, VVPAT verification
+sense of Stark~\cite{stark2020shangrla}. In 2024 the Supreme Court declined to order a full slip-by-slip count~\cite{adr2024vvpat}. Second, VVPAT verification
 depends on the voter acting at the moment of casting. Nothing is left that a
 third party can audit afterwards. Third, no outside party can check the
 declared tally against the recorded votes without trusting the machine, the
@@ -183,8 +182,7 @@ paper-based designs in the same space.
 \subsection{Self-Enforcing DRE}
 DRE-i~\cite{hao2014dre} and DRE-ip~\cite{shahandashti2016dreip} brought
 self-enforcing verifiability to supervised polling-station machines. They keep
-the tally correct even if the machine is fully compromised. DRE-ip needs no
-tallying authorities, because the random factors cancel in the tally. The
+the tally correct even if the machine is fully compromised. DRE-ip needs no tallying authorities: at the close of polling the machine publishes the sum of its encryption randomness, which lets anyone check the tally. The
 Durga Puja trial~\cite{druliac2024durgapuja} is a field study of it.
 OpenVoting~\cite{agrawal2023openvoting} adds booth-level failure localisation
 to a combined electronic and paper scheme. Our design sits beside this line.
@@ -691,8 +689,7 @@ the testing authority and the trustees in the same process as the terminal
 software. They stand in for separate devices. The verifier is a separate
 program that reads the exported board, and the benchmarks time the cast path
 alone. The Pi is not a production voting machine. It shows that the protocol
-runs fast enough on commodity ARM hardware in the price range of fielded
-units. The detection results do not depend on it and reproduce on any
+runs fast enough on commodity ARM hardware. The detection results do not depend on it and reproduce on any
 machine. The air gap is assumed, not enforced, in the evaluated build.
 
 \subsection{Engineering Decisions and Rejected Alternatives}\label{sec:decisions}
@@ -857,8 +854,7 @@ are an upper bound.
 \begin{table}[t]
 \caption{Assembly-segment detection at matched audit volume (250 booths of
 800), computed analytically. Blind adversary; honest paper trail for $C_0$,
-honest disciplined tester for $C_2$. $C_2$ at $p = 1/50$ handles the same
-4,000 units as current practice.}\label{tab:segment}
+honest disciplined tester for $C_2$. $C_2$ at $p = 1/50$ handles 4,000 units on average, the same as current practice.}\label{tab:segment}
 \centering\scriptsize
 \begin{tabular}{@{}rrrrrr@{}}
 \toprule
@@ -941,18 +937,14 @@ thermally throttle on any run. Cost grows linearly in $m$ and is dominated by
 3072-bit modular exponentiations. A least-squares fit over $m \in
 \{2,4,6,8\}$ gives a per-ballot total of $0.59 + 1.07\,m$ seconds. The fit
 matches every measured median within 0.5\,ms. At the default $m = 6$ (five
-candidates and NOTA), a ballot costs 7.0\,s end to end. The 99th percentile is
-within 2\% of the median, and peak terminal memory was 21\,MB. A Lok Sabha
-unit holds up to 16 candidates. At $m = 16$ a ballot costs 17.7\,s, as the
-fit predicts outside the range it was fitted on.
+candidates and NOTA), a ballot costs 7.0\,s end to end. At $m = 6$ the 99th percentile is within 2\% of the median, and peak terminal memory was 21\,MB. One EVM ballot unit holds 16 options including NOTA, and longer ballots cascade further units. At $m = 16$ a ballot costs 17.7\,s, as the fit predicts outside the range it was fitted on, and each added option costs about 1.07\,s.
 
 At $m = 16$, the unoptimised prototype therefore handles about 200 ballots per
 hour. The Election Commission caps a polling station at 1,200
 electors~\cite{eci2025bihar}. Polling usually runs for 11 hours, from 7\,a.m.\
 to 6\,p.m., though closing times vary by constituency~\cite{eci2024poll}. Even
 at full turnout, that averages about 109 voters per hour. The prototype keeps
-pace with the average rate at the largest permitted booth, with less than a
-factor of two to spare at peak hours.
+pace with the average rate at the largest permitted booth, with about 1.8 times headroom (200 against 109 per hour), so hourly peaks above that rate would queue.
 
 Most of the cost can be moved before the poll. The encryption randomness is
 fixed in advance, so $g^{r_i}$ and $pk^{r_i}$ can be precomputed. That removes
@@ -1038,8 +1030,7 @@ schedule leaks.
 Future work follows the boundaries above: a distributed key-generation
 ceremony, such as that of Gennaro et al.~\cite{gennaro2007dkg}, in place of
 the trusted dealer; proof nonces derived from pre-poll commitments; an
-elliptic-curve backend behind the existing group abstraction; a verifiable
-mixnet~\cite{chaum1981mix} as an alternative tally; a coercion-resistant
+elliptic-curve backend behind the existing group abstraction; a mixnet~\cite{chaum1981mix} as an alternative tally; a coercion-resistant
 extension~\cite{sako1995receipt,juels2005coercion}; a user study of tester and
 voter behaviour; and, most useful to the community, extending the harness to
 accept Helios and ElectionGuard as systems under test, so that the corpus
