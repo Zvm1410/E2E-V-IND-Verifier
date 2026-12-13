@@ -14,6 +14,9 @@ redirects votes. Trustees decrypt only the per-candidate aggregates, with
 proofs. Everything is published on a signed bulletin board that the verifier
 checks property by property.
 
+The artefact is archived at Zenodo,
+[doi:10.5281/zenodo.25163345](https://doi.org/10.5281/zenodo.25163345).
+
 The normative description is [`spec/SPEC.md`](spec/SPEC.md) (version `v1`,
 revision 4). Changes to the artefact are listed in
 [`CHANGELOG.md`](CHANGELOG.md).
