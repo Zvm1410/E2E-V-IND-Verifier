@@ -2,6 +2,8 @@
 
 Detection rates are proportions over 2000 simulated elections of 200 ballots, with Wilson 95% intervals in brackets.
 
+These tables are numbered for this file. In the paper, Table 1 is Table 4, Table 2 is Figure 3 (data in `detection_vs_k.dat`), Table 3 is summarised in Section 7.3, Table 4 is Table 5, Table 5 is Table 6, Table 6 is the fast-model validation in Section 8, and Table 7 is Table 7.
+
 ## Table 1. Vote redirection detected, by configuration (p = 1/20)
 
 | k redirected | C0 paper audit (SRS) | C1 no test ballots | C2 test ballots | 1-(1-p)^k |

@@ -93,12 +93,16 @@ reproducible.
 
 ```
 python -m harness.sweep                                   # 234 cells x 2000 simulated elections
-python -m harness.full_runs --clean 30 --redirect 30      # false rejection and the fast-model check, real crypto
+python -m harness.full_runs --clean 12 --redirect 12      # false rejection and the fast-model check, real crypto
 python -m harness.full_runs --attribution .               # attribution on the seven bundles
 python -m harness.tables                                  # results/tables.md
 python -m harness.figure                                  # results/detection_vs_k.dat, the paper's detection figure
-python -m harness.bench --ballots 500                     # hardware benchmark (docs/pi-benchmark.md)
+python -m harness.bench --ballots 500 --m 2,4,6,8,16      # hardware benchmark (docs/pi-benchmark.md)
 ```
+
+The full-crypto runs take about 45 minutes on four cores; the paper's
+figures are from 12 clean and 12 redirection runs. `results/tables.md` numbers
+its tables for itself and gives the paper's number for each.
 
 `harness/sim.py` describes what the fast election model simulates, and why
 the full-crypto runs are the check on it. The full-crypto runs check the
@@ -146,8 +150,9 @@ selection-to-confirmation time above 2.5 s as a test.
   signature file can check them.
 - **Detection figures** are for a blind adversary unless the table says
   otherwise, and compare mechanisms at matched audit volume (units handled),
-  not matched labour (Table 4). The C0 figures assume every audited slip is
-  intact and read correctly, so they are an upper bound on the paper audit.
+  not matched labour (`results/tables.md`, Table 4). The C0 figures assume
+  every audited slip is intact and read correctly, so they are an upper bound
+  on the paper audit.
 
 ## Tests
 

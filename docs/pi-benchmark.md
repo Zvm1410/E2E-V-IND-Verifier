@@ -13,7 +13,7 @@ a timing table. Peak memory is read from the OS.
 ## Setup
 
 ```
-git clone <repository URL> && cd E2E-V-IND-Verifier
+git clone <repository URL> && cd E2E-V-IND-Verifier   # or unzip the archive and cd into it
 python3 -m venv .venv && source .venv/bin/activate
 pip install cryptography pytest          # PyQt6 is only needed for the kiosk GUI
 ```
@@ -36,14 +36,18 @@ Before running:
    Prints seconds per ballot; multiply by 500 for the main run's length.
 2. **Main figure: m = 6 (five candidates and NOTA), 500 ballots.**
    `python -m harness.bench --ballots 500 --m 6`
-3. **Scaling with m: 100 ballots each at m = 2, 4, 8.**
-   `python -m harness.bench --ballots 100 --m 2,4,8`
+3. **Scaling with m: 500 ballots each at m = 2, 4, 8 and 16.**
+   `python -m harness.bench --ballots 500 --m 2,4,8,16`
 
-Or everything at 500 ballots overnight: `python -m harness.bench`.
+Or everything in one run, overnight:
+`python -m harness.bench --ballots 500 --m 2,4,6,8,16`. The paper's Table 7
+is 500 ballots at each of m = 2, 4, 6, 8 and 16.
 
-Each run writes `results/bench_<host>_<time>.csv` (one row per ballot) and a
-`.json` summary. Copy them back into `results/`; `python -m harness.tables`
-puts the newest summary into Table 7.
+Each run writes `results/bench_<machine>_<time>.csv` (one row per ballot)
+and a `.json` summary, where `<machine>` is the architecture (`aarch64` on the
+Pi), not the hostname. Copy them back into `results/`;
+`python -m harness.tables` fills Table 7 from them, taking the newest run of
+each m from the machine of the newest summary, so runs 2 and 3 combine.
 
 ## How long
 
@@ -59,8 +63,9 @@ seconds per ballot for `encrypt_and_prove`:
 
 The cost is dominated by 3072-bit modular exponentiations and grows linearly
 in m. A Pi will differ from this machine by a factor the calibration run
-measures; plan on the main run taking one to two hours on a Pi 4, less on a
-Pi 5, and the scaling run about the same again. The progress line every 25
+measures. On the Raspberry Pi 5 (4 GB) in the paper a ballot took 7.0 s at
+m = 6, so the main run took about an hour and the scaling run, with m = 16
+included, about five hours; a Pi 4 is slower. The progress line every 25
 ballots prints a remaining-time estimate.
 
 ## Optional

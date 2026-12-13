@@ -9,7 +9,8 @@ Inputs, all under results/:
     sweep.csv            harness.sweep
     full_runs.json       harness.full_runs --clean/--redirect
     attribution.json     harness.full_runs --attribution
-    bench_*.json         harness.bench, newest file used
+    bench_*.json         harness.bench; the newest run of each m, from the
+                         machine of the newest file
 """
 
 from __future__ import annotations
@@ -172,18 +173,36 @@ def full_runs(results):
 
 
 def bench(results):
-    files = sorted(results.glob("bench_*.json"))
+    """Per-ballot cost from the harness.bench summaries in ``results``.
+
+    Only summaries from the machine of the newest one are used, so a
+    development-machine run never mixes with the target hardware; for each m
+    the newest summary that measured it is taken, so the m values can come
+    from separate runs.
+    """
+    header = ["m", "encrypt p50", "prove p50", "total p50", "total p99"]
+    # bench_<machine>_<UTC time>.json: order by the time, not the machine name.
+    files = sorted(results.glob("bench_*.json"), key=lambda f: (f.stem.rsplit("_", 1)[-1], f.name))
     if not files:
-        return _table(["m", "encrypt p50", "prove p50", "total p50", "total p99"],
-                      [[DASH] * 5])
-    d = json.loads(files[-1].read_text())
-    body = []
-    for m, st in d["by_m"].items():
-        body.append([m, f"{st['encrypt_ms']['p50']:.0f}", f"{st['prove_ms']['p50']:.0f}",
-                     f"{st['total_ms']['p50']:.0f}", f"{st['total_ms']['p99']:.0f}"])
-    note = f"\n\n{d['machine']}, Python {d['python']}, peak RSS {d['peak_rss_mb']} MB, " \
-           f"{d['ballots_per_m']} ballots per m. Milliseconds."
-    return _table(["m", "encrypt p50", "prove p50", "total p50", "total p99"], body) + note
+        return _table(header, [[DASH] * 5])
+    summaries = [(f, json.loads(f.read_text())) for f in files]
+    machine = summaries[-1][1]["machine"]
+    chosen = {}
+    for f, d in summaries:
+        if d["machine"] == machine:
+            for m, st in d["by_m"].items():
+                chosen[int(m)] = (f, d, st)
+    body = [[str(m), f"{st['encrypt_ms']['p50']:.1f}", f"{st['prove_ms']['p50']:.1f}",
+             f"{st['total_ms']['p50']:.1f}", f"{st['total_ms']['p99']:.1f}"]
+            for m, (_, _, st) in sorted(chosen.items())]
+    used = sorted({f.name for f, _, _ in chosen.values()})
+    ballots = sorted({d["ballots_per_m"] for _, d, _ in chosen.values()})
+    pythons = sorted({d["python"] for _, d, _ in chosen.values()})
+    rss = max(d["peak_rss_mb"] for _, d, _ in chosen.values())
+    note = (f"\n\n{machine}, Python {', '.join(pythons)}, peak RSS {rss} MB, "
+            f"{', '.join(map(str, ballots))} ballots per m. Milliseconds. "
+            f"From {', '.join(used)}.")
+    return _table(header, body) + note
 
 
 def render(results):
@@ -199,6 +218,11 @@ def render(results):
         "",
         f"Detection rates are proportions over {runs} simulated elections of "
         f"{meta.get('ballots', 200)} ballots, with Wilson 95% intervals in brackets.",
+        "",
+        "These tables are numbered for this file. In the paper, Table 1 is Table 4, "
+        "Table 2 is Figure 3 (data in `detection_vs_k.dat`), Table 3 is summarised "
+        "in Section 7.3, Table 4 is Table 5, Table 5 is Table 6, Table 6 is the "
+        "fast-model validation in Section 8, and Table 7 is Table 7.",
         "",
         f"## Table 1. Vote redirection detected, by configuration (p = {HEADLINE_P})",
         "", headline(rows, k_values), "",

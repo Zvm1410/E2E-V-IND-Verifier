@@ -27,6 +27,13 @@ Changes to the artefact after the submitted version of the paper.
   paper's detection figure, which replaces the fingerprinting table.
 - "Matched effort" is now "matched audit volume" in `results/tables.md` and
   the README, as in the paper.
+- `harness.tables` builds Table 7 from every benchmark summary of the newest
+  summary's machine, taking the newest run of each m, so separate runs
+  combine; it prints one decimal place, as the paper does. `results/tables.md`
+  gives the paper's number for each of its tables.
+- The README's full-crypto command is the paper's 12 clean and 12
+  redirection runs, and the benchmark commands in the README and
+  `docs/pi-benchmark.md` include m = 16 at 500 ballots, as in the paper.
 - The full development history, including the verifier freeze commit, is
   public; `INDEPENDENCE.md` and `scripts/check_verifier_unchanged.py` no
   longer refer to an anonymised review copy.

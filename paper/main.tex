@@ -635,9 +635,8 @@ preimage, a field order or a byte encoding. The ballot-cryptography and
 verifier workstreams may not share code. Each runs against the other's test
 vectors.
 
-The implementation is about 10,400 lines of Python in seven module trees,
-counting physical lines and excluding tests. The independent verifier is
-1,420 of them. The adversarial harness and the five attack hooks are part of
+The implementation is about 10,800 lines of Python, counting physical lines
+and excluding tests. The independent verifier is 1,419 of them. The adversarial harness and the five attack hooks are part of
 the implementation. A corpus that cannot be re-run against a modified system
 is not portable in the sense of Section~\ref{sec:corpus}. A suite of 290 test
 cases runs on every change. It includes the check that the verifier imports
