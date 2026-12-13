@@ -48,9 +48,9 @@ def main(argv):
     present = subprocess.run(["git", "cat-file", "-e", f"{freeze}^{{commit}}"], cwd=ROOT,
                              capture_output=True).returncode == 0
     if not present:
-        print(f"Freeze commit {freeze} is not in this checkout. The anonymised review "
-              "copy omits the development history (see INDEPENDENCE.md); run this "
-              "script on the full repository.")
+        print(f"Freeze commit {freeze} is not in this checkout. A copy without the "
+              "git history, such as a source archive, cannot be checked (see "
+              "INDEPENDENCE.md); run this script in a clone of the full repository.")
         return 2
     listed = subprocess.run(["git", "ls-tree", "-r", "--name-only", freeze, "verifier/"],
                             cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()

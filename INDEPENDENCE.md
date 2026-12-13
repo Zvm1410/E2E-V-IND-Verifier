@@ -19,9 +19,8 @@ this repository. This file records the evidence.
 ## The freeze
 
 The verifier was frozen at commit `f9b5dba`, before `crypto/` and `tally/` were
-added (commit `2343598`). The timestamped development history containing these
-commits is withheld from the anonymised review copy of this repository and
-will be released with the camera-ready version. At the freeze the verifier's
+added (commit `2343598`). Both commits, with the rest of the timestamped
+development history, are in this repository. At the freeze the verifier's
 files hashed as follows:
 
 ```
@@ -47,6 +46,7 @@ python scripts/check_verifier_unchanged.py
 
 parses every verifier file at the freeze commit and in the working tree,
 discards comments and docstrings, and compares the code. It needs the full
-history; in the review copy it reports that the freeze commit is absent. Since the freeze,
+history; in a copy without it, such as a source archive, it reports that the
+freeze commit is absent. Since the freeze,
 only documentation and the wording of two messages have changed; the script
 lists both, and reports any change to code.

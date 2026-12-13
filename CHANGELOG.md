@@ -27,3 +27,6 @@ Changes to the artefact after the submitted version of the paper.
   paper's detection figure, which replaces the fingerprinting table.
 - "Matched effort" is now "matched audit volume" in `results/tables.md` and
   the README, as in the paper.
+- The full development history, including the verifier freeze commit, is
+  public; `INDEPENDENCE.md` and `scripts/check_verifier_unchanged.py` no
+  longer refer to an anonymised review copy.
