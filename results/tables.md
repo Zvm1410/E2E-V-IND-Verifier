@@ -97,7 +97,13 @@ Each board is verified with its tester's record (SPEC 11.1). Without it the redi
 
 | m | encrypt p50 | prove p50 | total p50 | total p99 |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| 2 | 712.4 | 2017.0 | 2729.4 | 2813.5 |
+| 4 | 1424.6 | 3446.1 | 4870.7 | 4873.7 |
+| 6 | 2137.0 | 4876.0 | 7012.9 | 7148.4 |
+| 8 | 2849.2 | 6305.4 | 9154.4 | 9327.7 |
+| 16 | 5698.6 | 12022.8 | 17721.1 | 18059.6 |
+
+aarch64, Python 3.13.5, peak RSS 21.4 MB, 500 ballots per m. Milliseconds. From bench_raspberrypi_20261002T190039Z.json, bench_raspberrypi_20261003T012700Z.json.
 
 ## Sanity checks
 

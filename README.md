@@ -110,7 +110,10 @@ blind adversary only; A1 to A3 are evaluated in the fast model alone.
 
 `harness.bench` draws the encryption randomness and proof nonces from the
 CSPRNG by default, as production does; `--rng seeded` reproduces the seeded
-draws, and the summary JSON records which was used.
+draws, and the summary JSON records which was used. The paper's Table 7 is
+from the Raspberry Pi 5 runs in `results/bench_raspberrypi_*`, made on 2 and 3
+October 2026 with an earlier version of `harness.bench` that used the seeded
+draws and named its files by hostname (see `docs/pi-benchmark.md`).
 
 The tester profiles are synthetic, chosen to stress the indistinguishability
 assumption, not measured: voters arrive with exponential gaps of mean 90 s,
@@ -160,3 +163,7 @@ selection-to-confirmation time above 2.5 s as a test.
 pytest -n 4                        # 281 unit and integration tests, about 9 minutes on 4 cores
 pytest -m "slow or not slow" -n 4  # all 290, including the seven 60-ballot boards end to end
 ```
+
+## Licence
+
+MIT; see [`LICENSE`](LICENSE).

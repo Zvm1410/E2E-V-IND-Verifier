@@ -49,6 +49,16 @@ Pi), not the hostname. Copy them back into `results/`;
 `python -m harness.tables` fills Table 7 from them, taking the newest run of
 each m from the machine of the newest summary, so runs 2 and 3 combine.
 
+The paper's runs are in `results/`: the calibration run
+(`bench_raspberrypi_20261002T143812Z`, 5 ballots at m = 2 with `--verify`),
+m = 2, 4, 6 and 8 (`..._20261002T190039Z`) and m = 16
+(`..._20261003T012700Z`), all at 500 ballots. They were made with an earlier
+version of `harness.bench`, which named files by hostname (the Raspberry Pi
+OS default, `raspberrypi`) and drew the encryption randomness and proof
+nonces from the seeded generator; their summaries have a `host` field and no
+`rng` field. On the development machine, drawing them from the CSPRNG instead
+changed the median per-ballot total by under 4% at m = 6 and 16.
+
 ## How long
 
 Measured on the development machine (x86-64, single core, CPython 3.11),

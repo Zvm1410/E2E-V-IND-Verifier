@@ -34,6 +34,10 @@ Changes to the artefact after the submitted version of the paper.
 - The README's full-crypto command is the paper's 12 clean and 12
   redirection runs, and the benchmark commands in the README and
   `docs/pi-benchmark.md` include m = 16 at 500 ballots, as in the paper.
+- The Raspberry Pi 5 benchmark runs behind the paper's Table 7 are in
+  `results/bench_raspberrypi_*` (2 and 3 October 2026, before the CSPRNG
+  change), and `results/tables.md` Table 7 is generated from them.
+- The artefact is released under the MIT licence (`LICENSE`).
 - The full development history, including the verifier freeze commit, is
   public; `INDEPENDENCE.md` and `scripts/check_verifier_unchanged.py` no
   longer refer to an anonymised review copy.
