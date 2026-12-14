@@ -68,17 +68,7 @@ air-gapped, single-purpose devices whose integrity rests on physical custody,
 firmware sealing and administrative procedure rather than cryptographic proof.
 We take the deployment constraints as fixed (no network, no per-voter record,
 low unit cost, an interface usable by low-literacy voters) and ask a
-measurement question. Verifiable schemes detect a cheating machine only under
-an indistinguishability assumption, that it cannot tell a parallel test ballot
-from a real one, which Stark and Xie argue cannot be relied on for devices
-that condition on how the voter interacts with them; no prior work measures
-how far detection falls when an adversary attacks that assumption directly. We
-contribute a property-indexed attack corpus designed to be portable across
-systems, a differential harness that reports detection probability and
-attributes each failure to the end-to-end property it violates, and a measured
-comparison across three configurations (a modelled paper-audit baseline, a
-cryptographic bulletin board alone, and the board with in-poll parallel
-testing) under four adversary variants. The system under test is a verifiable
+measurement question. Verifiable schemes detect a cheating machine only if it cannot tell a parallel test ballot from a real one. Stark and Xie argue that this assumption cannot be relied on for devices that condition on how the voter interacts with them, yet no prior work measures how far detection falls when an adversary attacks it directly. We contribute a property-indexed attack corpus designed to be portable across systems, and a differential harness that measures detection probability while attributing each failure to the end-to-end property it violates. Using them, we compare three configurations---a modelled paper-audit baseline, a cryptographic bulletin board alone, and the board with in-poll parallel testing---against four adversary variants. The system under test is a verifiable
 polling unit on a Raspberry Pi~5, with exponential ElGamal over the 3072-bit
 RFC~3526 group, Cramer--Damg{\aa}rd--Schoenmakers validity proofs,
 Chaum--Pedersen sum and decryption proofs, and an independent verifier that
@@ -167,17 +157,7 @@ rates, and labelled as such throughout.
 End-to-end verifiability~\cite{benaloh2015e2e,kiayias2015e2e} establishes three
 links: votes are cast as intended, recorded as cast, and counted as recorded.
 If any link fails, the outcome is unsound. An evaluation that says which link
-failed is therefore more useful than a single verdict. The homomorphic tally of
-Cramer, Gennaro and Schoenmakers~\cite{cramer1997election} supplies the
-counted-as-recorded link. Helios~\cite{adida2008helios} and
-ElectionGuard~\cite{benaloh2024electionguard} are deployed implementations.
-Helios has been analysed under weaker trust~\cite{cortier2014helios}. Automated
-methods have proved properties of Helios and Belenios and found attacks on
-them~\cite{baloglu2021verifiability}. Ordinos adds a tally that hides
-everything but the result~\cite{kusters2020ordinos}.
-Scantegrity~II~\cite{chaum2009scantegrity}, Pr{\^e}t {\`a}
-Voter~\cite{ryan2009pretavoter} and STAR-Vote~\cite{bell2013starvote} are
-paper-based designs in the same space.
+failed is therefore more useful than a single verdict. The homomorphic tally of Cramer, Gennaro and Schoenmakers~\cite{cramer1997election} supplies the counted-as-recorded link and underlies deployed systems such as Helios~\cite{adida2008helios} and ElectionGuard~\cite{benaloh2024electionguard}. Subsequent work has analysed Helios under weaker trust~\cite{cortier2014helios}, applied automated verification and attack-finding to Helios and Belenios~\cite{baloglu2021verifiability}, and, in Ordinos~\cite{kusters2020ordinos}, added a tally that reveals only the outcome. In the supervised paper-based setting, Scantegrity~II~\cite{chaum2009scantegrity}, Pr{\^e}t {\`a} Voter~\cite{ryan2009pretavoter} and STAR-Vote~\cite{bell2013starvote} occupy the same design space.
 
 \subsection{Self-Enforcing DRE}
 DRE-i~\cite{hao2014dre} and DRE-ip~\cite{shahandashti2016dreip} brought
@@ -215,10 +195,7 @@ work.
 \section{Threat Model}\label{sec:threat}
 
 \subsection{The Insider-Firmware Adversary}
-The adversary supplies the firmware of the voter terminal. It controls all of
-the terminal's internal state, logs and display. It does not hold the
-trustees' key shares, the test-schedule seed, or the signing keys of the
-presiding officer and the party agents. It does not control the verifier.
+The adversary supplies the voter terminal's firmware and controls all of its internal state, logs and display. It does not control the verifier, nor does it hold the trustees' key shares, the test-schedule seed or the signing keys of the presiding officer and party agents.
 
 The machine generates the pre-poll randomness commitments itself. The schedule
 seed, which decides which ballots will be challenged, is generated off the
@@ -278,8 +255,7 @@ This is defined whenever the firmware manipulates at all, that is, when
 $p\tau + (1-p)\rho > 0$. Assume that ballots are tests independently at rate
 $p$, and that the firmware's decisions are independent across ballots. Then an
 adversary that manipulates $k$ ballots evades detection with probability
-$(1-q)^k$, so $\Adv_{\mathcal{A}}(\lambda) \le (1-q)^k + \negl(\lambda)$. The
-term $\negl(\lambda)$ covers forging a proof that the verifier accepts.
+$(1-q)^k$, so $\Adv_{\mathcal{A}}(\lambda) \le (1-q)^k + \negl(\lambda)$. The term $\negl(\lambda)$ covers forging an accepted proof.
 
 Three cases show what the bound means. A blind adversary has $\varepsilon =
 0$, so $q = p$ and the bound is the familiar $(1-p)^k$. An adversary that
@@ -520,9 +496,7 @@ The verifier shares no code with the prover. It is a separate module tree
 with its own group arithmetic and parsing, written from the specification and
 the known-answer vectors. A verifier built on the prover's proof library would
 show only that the code agrees with itself. A fault common to both would be
-the very adversary of Section~\ref{sec:threat}. The import rule is checked on
-every test run. The verifier files were hashed and frozen before any prover
-cryptography entered the repository.
+the very adversary of Section~\ref{sec:threat}. The import rule is enforced on every test run, and the verifier files were hashed and frozen before any prover cryptography entered the repository.
 
 % ===========================================================================
 \section{Evaluation Design}\label{sec:eval}
@@ -688,8 +662,7 @@ the testing authority and the trustees in the same process as the terminal
 software. They stand in for separate devices. The verifier is a separate
 program that reads the exported board, and the benchmarks time the cast path
 alone. The Pi is not a production voting machine. It shows that the protocol
-runs fast enough on commodity ARM hardware. The detection results do not depend on it and reproduce on any
-machine. The air gap is assumed, not enforced, in the evaluated build.
+runs fast enough on commodity ARM hardware. The detection results reproduce on any machine. The air gap is assumed, not enforced, in the evaluated build.
 
 \subsection{Engineering Decisions and Rejected Alternatives}\label{sec:decisions}
 An elliptic-curve backend would roughly double the cryptographic code for what
@@ -942,8 +915,7 @@ At $m = 16$, the unoptimised prototype therefore handles about 200 ballots per
 hour. The Election Commission caps a polling station at 1,200
 electors~\cite{eci2025bihar}. Polling usually runs for 11 hours, from 7\,a.m.\
 to 6\,p.m., though closing times vary by constituency~\cite{eci2024poll}. Even
-at full turnout, that averages about 109 voters per hour. The prototype keeps
-pace with the average rate at the largest permitted booth, with about 1.8 times headroom (200 against 109 per hour), so hourly peaks above that rate would queue.
+at full turnout, that averages about 109 voters per hour. The prototype keeps pace with the average rate at the largest permitted booth (200 against 109 per hour, about 1.8 times headroom), though peaks above 200 voters an hour would still queue.
 
 Most of the cost can be moved before the poll. The encryption randomness is
 fixed in advance, so $g^{r_i}$ and $pk^{r_i}$ can be precomputed. That removes
@@ -966,11 +938,7 @@ mechanisms under a shared attack model.
 constructed, so the measured degradation is a lower bound on what an
 unconstrained adversary could achieve; this is why we release the corpus.
 
-\paragraph{How far the fast model is validated.} The detection rates in
-Section~\ref{sec:results} come from a fast model that skips the cryptography
-and counts a redirection as detected when a redirected serial is a scheduled
-test, the event that makes the verifier's P3 check reject a real board given
-the tester's record. On 24 full-cryptography runs
+\paragraph{How far the fast model is validated.} The detection rates in Section~\ref{sec:results} come from a fast model that skips the cryptography. It counts a redirection as detected whenever a redirected serial falls on a scheduled test---the exact event that triggers a P3 rejection on a real board given the tester's record. On 24 full-cryptography runs
 of 40 ballots (12 clean, 12 with 8 of 40 serials redirected) the verifier
 agreed with the fast model on every run (3 of the 12 redirection runs
 detected), with zero false rejections. That
@@ -986,17 +954,11 @@ can commit to the wrong value; resolving it needs an independent witness, such
 as a second agent from another party or a recording of the test.
 
 \paragraph{A leakage channel through proof nonces.} Encryption randomness is
-committed before the poll and checked on every challenged ballot. The nonces
-inside the validity and sum-to-one proofs, and the values chosen for the
-simulated branch of each disjunctive proof, are picked at cast time and
-checked against nothing, so compromised firmware can hide information about
-the vote in them without failing P1 to P5: a secrecy leak, not an integrity
-failure. The fix is to derive each ballot's proof nonces from the per-ballot
+committed before the poll and checked on every challenged ballot. By contrast, the nonces in the validity and sum-to-one proofs---along with the simulated-branch values in each disjunctive proof---are chosen at cast time and checked against no commitment. Compromised firmware can therefore hide vote information in them without failing P1 to P5, creating a secrecy leak rather than an integrity failure. The fix is to derive each ballot's proof nonces from the per-ballot
 value committed before the poll, so that a deviation is caught at rate $p$ and
 the nonces can be precomputed. The commitment must be per ballot: one seed
 for every ballot's nonces would expose every vote once opened, since a nonce
-and its proof response give the encryption randomness. The fix is not
-implemented in the evaluated build.
+and its proof response give the encryption randomness. The evaluated build does not implement it.
 
 \paragraph{Physical signals in the booth.} Adversaries $A_1$ and $A_2$ use only
 signals the terminal can observe in software. A tester who skips the register,
@@ -1008,11 +970,8 @@ procedure.
 \paragraph{Deployed EVMs and their operators.} The design needs a terminal
 that can run public-key arithmetic and export a structured board, so it cannot
 be retrofitted to the Election Commission's current machines without replacing
-their firmware and hardware. Party agents do not need to follow the
-mathematics: they run the published verifier, which returns Accept or names
-the property that failed, and trust it because it is open source, built only from the specification and test vectors, and reproducible by anyone. Testers still need training: against a naive tester, $A_2$ cuts detection at $k = 50$ from 0.917 to 0.220 (Fig.~\ref{fig:detection}).
-Individual verifiability is weak by design, a deliberate trade-off for a
-low-literacy electorate.
+their firmware and hardware. Party agents do not need to follow the mathematics; they simply run the published verifier, which returns Accept or names the violated property. Its trustworthiness rests on being open source, independently reproducible and built solely from the specification and test vectors. Testers still need training: against a naive tester, $A_2$ cuts detection at $k = 50$ from 0.917 to 0.220 (Fig.~\ref{fig:detection}).
+Individual verifiability is weak by design, a trade-off for a low-literacy electorate.
 
 % ===========================================================================
 \section{Conclusion}
@@ -1049,9 +1008,7 @@ The authors have no competing interests to declare that are relevant to the
 content of this article.
 
 \subsubsection{Use of AI tools.}
-The authors used AI assistants (Anthropic Claude, OpenAI ChatGPT and the
-Cursor code editor) to edit text and to generate implementation code from a
-specification written by the authors. The specification fixes the group
+The authors used AI assistants to edit text and to generate implementation code from a specification written by the authors: Anthropic Claude Fable 5.2, 5.1 and 5 and Opus 5.5, 5 and 4.8; Google Gemini 4 Neon and Hydrogen; OpenAI GPT-5.6 Luna, Sol and Terra; and the Cursor editor (Anysphere, now part of SpaceX). The specification fixes the group
 parameters, ballot encoding, every hash preimage and the transcript formats.
 All generated code was checked against it and its known-answer test vectors
 and corrected where it diverged; the independent verifier shares no code with
