@@ -28,9 +28,9 @@ Voters arrive with exponential gaps (mean VOTER_GAP_S), take a log-normal
 time from selection to confirmation (median VOTER_CONFIRM_MS), and use the
 touchscreen except for a small fraction on the accessibility keypad.
 A *disciplined* tester is drawn from the same distributions as a voter. A
-*naive* tester confirms more slowly and mostly uses the keypad, which is
-the behaviour A2Interaction looks for. The constants are stated here so the
-paper can report them.
+*naive* tester confirms more slowly, which A2Interaction looks for, and
+mostly uses the keypad, which it consults only when no time is recorded
+(never here). The constants are stated here so the paper can report them.
 """
 
 from __future__ import annotations

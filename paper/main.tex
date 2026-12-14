@@ -253,7 +253,7 @@ it made.
 \end{enumerate}
 $\mathcal{A}$ wins if $\mathsf{Verify}(BB, T', \text{tester record}) =
 \mathsf{Accept}$ and $T' \neq \sum_i v_i$. For a firmware decision rule with
-error rates $\tau$ on tests and $\rho$ on real ballots (defined below),
+manipulation rates $\tau$ on tests and $\rho$ on real ballots (defined below),
 $\Adv_{\mathcal{A}}(\lambda) \le (1-q)^k + \negl(\lambda)$ with
 $q = p\tau/(p\tau + (1-p)\rho)$.
 \end{minipage}}
@@ -287,7 +287,7 @@ never manipulates a test has $\tau = 0$ and $\rho > 0$. Then $q = 0$, and it
 is never caught; this is $A_{\mathrm{Oracle}}$. In every case $q$ lies in
 $[0,1]$, so the bound never exceeds~1.
 
-The bound uses the error rates $\tau$ and $\rho$, not $\varepsilon$ alone,
+The bound uses the manipulation rates $\tau$ and $\rho$, not $\varepsilon$ alone,
 because $\varepsilon$ does not determine detection. For a fixed $\varepsilon$,
 $q$ still varies with $\tau$. Take $p = 1/20$ and $\varepsilon = 0.1$. An
 adversary with $\tau = 0$ is never caught. One with $\tau = 0.9$ is caught
@@ -593,8 +593,7 @@ a real one at cast time, and behaves honestly when it suspects a test.
 \item $A_0$, \textbf{blind}, manipulates at random. It is the control.
 \item $A_1$, \textbf{temporal}, conditions on position in the poll and
 elapsed time.
-\item $A_2$, \textbf{interaction}, conditions on the time between selection
-and confirmation, and on the input device.
+\item $A_2$, \textbf{interaction}, conditions on the time between selection and confirmation; the input device is a fallback our runs never use.
 \item $A_3$, \textbf{schedule leakage}, holds a partly correct copy of the
 schedule. Leakage is swept from none to full.
 \end{itemize}
@@ -1011,8 +1010,7 @@ that can run public-key arithmetic and export a structured board, so it cannot
 be retrofitted to the Election Commission's current machines without replacing
 their firmware and hardware. Party agents do not need to follow the
 mathematics: they run the published verifier, which returns Accept or names
-the property that failed, and trust it because it is open source, built only
-from the specification and test vectors, and reproducible by anyone.
+the property that failed, and trust it because it is open source, built only from the specification and test vectors, and reproducible by anyone. Testers still need training: against a naive tester, $A_2$ cuts detection at $k = 50$ from 0.917 to 0.220 (Fig.~\ref{fig:detection}).
 Individual verifiability is weak by design, a deliberate trade-off for a
 low-literacy electorate.
 
